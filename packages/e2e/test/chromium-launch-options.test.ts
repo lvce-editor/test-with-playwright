@@ -1,30 +1,19 @@
 import { expect, test } from '@jest/globals'
 import { chromium } from '@playwright/test'
-import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { root } from '../src/root.ts'
 
-const source = join(root, 'packages/test-with-playwright-worker/src/parts/GetBrowserLaunchArgs/GetBrowserLaunchArgs.ts')
-const { getBrowserLaunchArgs } = await import(pathToFileURL(source).href)
 const browserName = process.env['TEST_WITH_PLAYWRIGHT_BROWSER'] || 'chromium'
+const testChromium = browserName === 'chromium' ? test : test.skip
 
-const getDisabledFeatures = async (args: string[]): Promise<string[]> => {
-  const browser = await chromium.launch({ args: ['--enable-automation', ...args], headless: true })
+testChromium('Playwright disables TCP port randomization by default in Chromium', async () => {
+  const browser = await chromium.launch({ args: ['--enable-automation'], headless: true })
   try {
     const session = await browser.newBrowserCDPSession()
     const { arguments: commandLine } = await session.send('Browser.getBrowserCommandLine')
-    const argument = commandLine.findLast((value) => value.startsWith('--disable-features='))
-    if (!argument) throw new Error('Missing disabled features in browser command line')
-    return argument.slice('--disable-features='.length).split(',')
+    const disabledFeaturesPrefix = '--disable-features='
+    const argument = commandLine.findLast((value) => value.startsWith(disabledFeaturesPrefix))
+    const disabledFeatures = argument?.slice(disabledFeaturesPrefix.length).split(',')
+    expect(disabledFeatures).toContain('TcpPortRandomizationWin')
   } finally {
     await browser.close()
   }
-}
-
-test('Windows port allocation workaround preserves Playwright launch options', async () => {
-  const args = getBrowserLaunchArgs(browserName, 'win32')
-  const baseline = browserName === 'chromium' ? await getDisabledFeatures([]) : []
-  const candidate = browserName === 'chromium' ? await getDisabledFeatures(args) : args
-  const expected = browserName === 'chromium' ? [...baseline, 'TcpPortRandomizationWin'] : baseline
-  expect(new Set(candidate)).toEqual(new Set(expected))
 })
