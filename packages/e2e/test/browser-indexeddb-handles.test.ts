@@ -8,31 +8,38 @@ const roundTripHandle = async (): Promise<string> => {
   // eslint-disable-next-line n/no-unsupported-features/node-builtins
   const root = await navigator.storage.getDirectory()
   const folder = await root.getDirectoryHandle('dropped-folder', { create: true })
-  const file = await folder.getFileHandle('inside.txt', { create: true })
-  const writable = await file.createWritable()
-  await writable.write('persisted content')
-  await writable.close()
-  // This helper is serialized with the browser callback and cannot live in the Node scope.
-  const requestToPromise = <T>(request: IDBRequest<T>): Promise<T> =>
-    new Promise((resolve, reject) => {
-      request.onsuccess = (): void => resolve(request.result)
-      request.onerror = (): void => reject(request.error)
-    })
-  const request = indexedDB.open('handles', 1)
-  request.onupgradeneeded = (): void => {
-    request.result.createObjectStore('handles')
-  }
-  const database = await requestToPromise(request)
   try {
-    await requestToPromise(database.transaction('handles', 'readwrite').objectStore('handles').put(folder, 'folder'))
-    const restored: FileSystemDirectoryHandle = await requestToPromise(
-      database.transaction('handles').objectStore('handles').get('folder'),
-    )
-    const restoredFile = await restored.getFileHandle('inside.txt')
-    const fileContent = await restoredFile.getFile()
-    return fileContent.text()
+    const file = await folder.getFileHandle('inside.txt', { create: true })
+    const writable = await file.createWritable()
+    try {
+      await writable.write('persisted content')
+    } finally {
+      await writable.close()
+    }
+    // This helper is serialized with the browser callback and cannot live in the Node scope.
+    const requestToPromise = <T>(request: IDBRequest<T>): Promise<T> =>
+      new Promise((resolve, reject) => {
+        request.onsuccess = (): void => resolve(request.result)
+        request.onerror = (): void => reject(request.error)
+      })
+    const request = indexedDB.open('handles', 1)
+    request.onupgradeneeded = (): void => {
+      request.result.createObjectStore('handles')
+    }
+    const database = await requestToPromise(request)
+    try {
+      await requestToPromise(database.transaction('handles', 'readwrite').objectStore('handles').put(folder, 'folder'))
+      const restored: FileSystemDirectoryHandle = await requestToPromise(
+        database.transaction('handles').objectStore('handles').get('folder'),
+      )
+      const restoredFile = await restored.getFileHandle('inside.txt')
+      const fileContent = await restoredFile.getFile()
+      return await fileContent.text()
+    } finally {
+      database.close()
+    }
   } finally {
-    database.close()
+    await root.removeEntry('dropped-folder', { recursive: true })
   }
 }
 
