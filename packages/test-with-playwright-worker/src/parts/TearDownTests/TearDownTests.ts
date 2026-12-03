@@ -1,3 +1,4 @@
+import type { ChildProcess } from 'node:child_process'
 import * as Signal from '../Signal/Signal.ts'
 
 export const tearDownTests = async ({
@@ -6,7 +7,7 @@ export const tearDownTests = async ({
   kill,
 }: {
   readonly controller: AbortController
-  readonly child?: any
+  readonly child?: ChildProcess
   readonly kill?: () => Promise<void>
 }): Promise<void> => {
   controller.abort()

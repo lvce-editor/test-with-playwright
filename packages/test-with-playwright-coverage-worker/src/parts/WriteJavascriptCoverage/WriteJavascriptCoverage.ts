@@ -52,10 +52,9 @@ export const writeJavascriptCoverage = async (
   const summaryText = await readFile(join(directory, 'coverage.txt'), 'utf8')
   const summary = summaryText.trimEnd()
   console.info(`[test-with-playwright] JavaScript coverage written to ${directory}\n${summary}`)
-  if (threshold !== undefined) {
-    const { lines } = coverageMap.getCoverageSummary().toJSON()
-    if (lines.total === 0 || lines.pct < threshold) {
-      throw new Error(`[test-with-playwright] worker line coverage ${lines.pct}% is below threshold ${threshold}%`)
-    }
+  if (threshold === undefined) return
+  const { lines } = coverageMap.getCoverageSummary().toJSON()
+  if (lines.total === 0 || lines.pct < threshold) {
+    throw new Error(`[test-with-playwright] worker line coverage ${lines.pct}% is below threshold ${threshold}%`)
   }
 }

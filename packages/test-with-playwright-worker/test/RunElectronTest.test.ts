@@ -1,7 +1,9 @@
+import type { Page } from '@playwright/test'
 import { afterEach, expect, test } from '@jest/globals'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { ElectronLaunch } from '../src/parts/StartElectron/StartElectron.ts'
 import * as RunElectronTest from '../src/parts/RunElectronTest/RunElectronTest.ts'
 import * as TestState from '../src/parts/TestState/TestState.ts'
 
@@ -39,8 +41,8 @@ export const test = async ({ Locator, electronApp }) => {
   }
 
   const result = await RunElectronTest.runElectronTest({
-    electronApp: { name: 'app' },
-    page: page as any,
+    electronApp: { name: 'app' } as unknown as ElectronLaunch['electronApp'],
+    page: page as unknown as Page,
     test: testFile,
     testSrc,
     timeout: 1000,
@@ -55,13 +57,13 @@ test('runElectronTest fails on console errors and uncaught page errors', async (
   const { test: testFile, testSrc } = await writeTestModule(`
 export const test = async () => {}
 `)
-  const listeners = new Map<string, Set<(value: any) => void>>()
+  const listeners = new Map<string, Set<(value: unknown) => void>>()
   const page = {
     locator: (): string => 'unused',
-    off: (event: string, listener: (value: any) => void): void => {
+    off: (event: string, listener: (value: unknown) => void): void => {
       listeners.get(event)?.delete(listener)
     },
-    on: (event: string, listener: (value: any) => void): void => {
+    on: (event: string, listener: (value: unknown) => void): void => {
       let eventListeners = listeners.get(event)
       if (!eventListeners) {
         eventListeners = new Set()
@@ -81,9 +83,9 @@ export const test = async () => {}
   }
 
   const result = await RunElectronTest.runElectronTest({
-    electronApp: {},
+    electronApp: {} as ElectronLaunch['electronApp'],
     failOnConsoleMessages: true,
-    page: page as any,
+    page: page as unknown as Page,
     test: testFile,
     testSrc,
     timeout: 1000,
@@ -105,10 +107,10 @@ export const test = async () => {}
 `)
 
   const result = await RunElectronTest.runElectronTest({
-    electronApp: {},
+    electronApp: {} as ElectronLaunch['electronApp'],
     page: {
       locator: () => 'unused',
-    } as any,
+    } as unknown as Page,
     test: testFile,
     testSrc,
     timeout: 1000,
@@ -132,8 +134,8 @@ export const test = async () => {}
   }
 
   const result = await RunElectronTest.runElectronTest({
-    electronApp: {},
-    page: page as any,
+    electronApp: {} as ElectronLaunch['electronApp'],
+    page: page as unknown as Page,
     svgScreenshotOptions,
     test: testFile,
     testSrc,
@@ -154,8 +156,8 @@ export const test = async () => {
 `)
 
   const result = await RunElectronTest.runElectronTest({
-    electronApp: {},
-    page: { locator: (): string => 'unused' } as any,
+    electronApp: {} as ElectronLaunch['electronApp'],
+    page: { locator: (): string => 'unused' } as unknown as Page,
     test: testFile,
     testSrc,
     timeout: 1000,
@@ -175,8 +177,8 @@ export const test = async () => {
 `)
 
   const result = await RunElectronTest.runElectronTest({
-    electronApp: {},
-    page: { locator: (): string => 'unused' } as any,
+    electronApp: {} as ElectronLaunch['electronApp'],
+    page: { locator: (): string => 'unused' } as unknown as Page,
     test: testFile,
     testSrc,
     timeout: 1000,
@@ -194,8 +196,8 @@ export const test = async () => new Promise(() => {})
 `)
 
   const result = await RunElectronTest.runElectronTest({
-    electronApp: {},
-    page: { locator: (): string => 'unused' } as any,
+    electronApp: {} as ElectronLaunch['electronApp'],
+    page: { locator: (): string => 'unused' } as unknown as Page,
     test: testFile,
     testSrc,
     timeout: 1,

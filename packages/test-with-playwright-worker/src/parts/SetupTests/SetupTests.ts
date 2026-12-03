@@ -4,10 +4,10 @@ import * as StartBrowser from '../StartBrowser/StartBrowser.ts'
 import * as StartServer from '../StartServer/StartServer.ts'
 
 /**
- *
- * @param {{browser:'chromium'|'firefox'|'webkit', signal:AbortSignal, headless: boolean, onlyExtension:string, testPath:string}} options
- * @returns
- */
+
+@param {{browser:'chromium'|'firefox'|'webkit', signal:AbortSignal, headless: boolean, onlyExtension:string, testPath:string}} options
+@returns
+*/
 export const setupTests = async ({
   browser,
   headless,
@@ -24,7 +24,12 @@ export const setupTests = async ({
   readonly onlyExtension: string
   readonly testPath: string
   readonly serverPath?: string
-}): Promise<{ port: number; browser: any; page: any; child: any; dispose: () => Promise<void> }> => {
+}): Promise<
+  Awaited<ReturnType<typeof StartBrowser.startBrowser>> & {
+    readonly port: number
+    readonly child: Awaited<ReturnType<typeof StartServer.startServer>>
+  }
+> => {
   const port = await GetPort.getPort()
   const {
     browser: browserInstance,

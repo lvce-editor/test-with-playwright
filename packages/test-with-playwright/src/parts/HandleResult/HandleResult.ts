@@ -2,12 +2,12 @@ import { formatDuration } from '../FormatDuration/FormatDuration.ts'
 import * as TestPrefix from '../TestPrefix/TestPrefix.ts'
 import * as TestState from '../TestState/TestState.ts'
 
-interface TestResult {
+export interface TestResult {
   end: number
   error?: string
   name: string
   start: number
-  status: string
+  status: number
 }
 
 const getDuration = (start: number, end: number): number => {
@@ -34,15 +34,12 @@ const handleResultFailed = (result: Readonly<TestResult>): void => {
 export const handleResult = (result: Readonly<TestResult>): void => {
   const { status } = result
   switch (status) {
-    // @ts-ignore
     case TestState.Fail:
       handleResultFailed(result)
       break
-    // @ts-ignore
     case TestState.Pass:
       handleResultPassed(result)
       break
-    // @ts-ignore
     case TestState.Skip:
       handleResultSkipped(result)
       break

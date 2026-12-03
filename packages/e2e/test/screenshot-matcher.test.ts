@@ -3,6 +3,7 @@ import { chromium, firefox, webkit } from '@playwright/test'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { ScenarioResult } from '../src/fixture-types.d.ts'
 // Import worker internals at runtime: these integration tests exercise a separate
 // workspace, whose private modules are not part of the published runner API.
 const workerParts = new URL('../../test-with-playwright-worker/src/parts/', import.meta.url)
@@ -51,7 +52,7 @@ test.each([
   const browser = await browserType.launch({ headless: true })
   try {
     let changed = false
-    const execute = async (update: boolean): Promise<any[]> => {
+    const execute = async (update: boolean): Promise<ScenarioResult[]> => {
       const page = await browser.newPage()
       try {
         await page.route('**/*', (route) =>
@@ -70,11 +71,11 @@ test.each([
             }),
           ]
         }
-        const results: any[] = []
+        const results: ScenarioResult[] = []
         await runTestsWithReusedPage({
           browser: browserName,
           onFinalResult: async () => {},
-          onResult: async (result: any) => {
+          onResult: async (result: ScenarioResult) => {
             results.push(result)
           },
           page,

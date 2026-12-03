@@ -1,10 +1,12 @@
 import { NodeWorkerRpcParent } from '@lvce-editor/rpc'
 import { fileURLToPath } from 'node:url'
+import type { commandMap as defaultCommandMap } from '../CommandMap/CommandMap.ts'
+import type { getRuntimeOptions } from '../GetRuntimeOptions/GetRuntimeOptions.ts'
 import * as TestWorkerCommandType from '../TestWorkerCommandType/TestWorkerCommandType.ts'
 
 interface RunAllTestsParams {
   browser: 'chromium' | 'firefox' | 'webkit'
-  commandMap: any
+  commandMap: typeof defaultCommandMap
   coverage: boolean
   coverageInclude?: string
   coverageTarget?: string
@@ -15,7 +17,7 @@ interface RunAllTestsParams {
   headless: boolean
   onlyExtension: string
   reusePage: boolean
-  runtimeOptions: any
+  runtimeOptions: Awaited<ReturnType<typeof getRuntimeOptions>>
   svgScreenshotOptions?: {
     readonly directory: string
     readonly name: string

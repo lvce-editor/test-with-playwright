@@ -10,17 +10,15 @@ const getName = (dirent: Dirent): string => {
 }
 
 /**
- * @param {string} testSrc
- */
+@param {string} testSrc
+*/
 export const getTests = async (testSrc: string): Promise<string[]> => {
   try {
     const dirents = await readdir(testSrc, {
       withFileTypes: true,
     })
-    // @ts-ignore
     return dirents.filter(IsTestFile.isTestFile).map(getName)
   } catch (error) {
-    // @ts-ignore
     if (IsEnoentError.isEnoentError(error)) {
       throw new NoTestFilesFoundError(testSrc)
     }

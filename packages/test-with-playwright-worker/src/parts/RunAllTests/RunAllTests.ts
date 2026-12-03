@@ -1,6 +1,7 @@
 import { get } from '@lvce-editor/rpc-registry'
 import { join } from 'node:path'
 import type { SvgScreenshotOptions } from '../SvgScreenshotOptions/SvgScreenshotOptions.ts'
+import type { FinalResult, TestResult } from '../TestResult/TestResult.ts'
 import * as Assert from '../Assert/Assert.ts'
 import * as BrowserTraceTimeline from '../BrowserTraceTimeline/BrowserTraceTimeline.ts'
 import * as CliCommandType from '../CliCommandType/CliCommandType.ts'
@@ -46,19 +47,19 @@ export interface ElectronRuntimeOptions {
 }
 
 /**
- * @param {string} extensionPath
- * @param {string} testPath
- * @param {string} cwd
- * @param {'chromium'|'firefox'|'webkit'} browser
- * @param {boolean} headless
- * @param {number} timeout
- * @param {string} serverPath
- * @param {boolean} traceFocus
- * @param {string} filter
- * @param {boolean} reusePage
- * @param {boolean} coverage
- * @param {boolean} traceRendererWorker
- */
+@param {string} extensionPath
+@param {string} testPath
+@param {string} cwd
+@param {'chromium'|'firefox'|'webkit'} browser
+@param {boolean} headless
+@param {number} timeout
+@param {string} serverPath
+@param {boolean} traceFocus
+@param {string} filter
+@param {boolean} reusePage
+@param {boolean} coverage
+@param {boolean} traceRendererWorker
+*/
 export const runAllTests = async (
   extensionPath: string,
   testPath: string,
@@ -102,10 +103,10 @@ export const runAllTests = async (
   if (traceRendererWorker) {
     await RendererWorkerTrace.prepareDirectory(rendererWorkerTraceDirectory)
   }
-  const onResult = async (result: any): Promise<void> => {
+  const onResult = async (result: TestResult): Promise<void> => {
     await rpc.invoke(CliCommandType.HandleResult, result)
   }
-  const onFinalResult = async (finalResult: any): Promise<void> => {
+  const onFinalResult = async (finalResult: FinalResult): Promise<void> => {
     await rpc.invoke(CliCommandType.HandleFinalResult, finalResult)
   }
   const filterOption = filter === undefined ? undefined : { filter }

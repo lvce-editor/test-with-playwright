@@ -4,6 +4,15 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { root } from '../src/root.ts'
 
+interface TimelineSnapshot {
+  readonly dropped: number
+  readonly entries: readonly { readonly kind: string; readonly sequence: number; readonly truncated?: boolean }[]
+}
+
+interface TimelineWindow extends Window {
+  readonly __lvceTraceTimeline: () => TimelineSnapshot
+}
+
 // Load the browser installer without adding a TypeScript project reference cycle.
 const source = join(root, 'packages/test-with-playwright-worker/src/parts/BrowserTraceTimeline/BrowserTraceTimeline.ts')
 const { install } = await import(pathToFileURL(source).href)
@@ -18,14 +27,14 @@ test('timeline preserves native message ports and bounds retained events', async
     await page.goto('data:text/html,<button>Trace fixture</button>')
     const result = await page.evaluate(async () => {
       const { port1, port2 } = new MessageChannel()
-      const message = { bigint: 42n, buffer: new ArrayBuffer(4), self: null as any, text: 'x'.repeat(9000) }
+      const message = { bigint: 42n, buffer: new ArrayBuffer(4), self: null as unknown, text: 'x'.repeat(9000) }
       message.self = message
-      const received = new Promise<any>((resolve) => {
+      const received = new Promise<typeof message>((resolve) => {
         port2.onmessage = (event): void => resolve(event.data)
       })
       const returned = port1.postMessage(message, [message.buffer])
       const data = await received
-      const snapshot = (globalThis as any).__lvceTraceTimeline()
+      const snapshot = (globalThis as unknown as TimelineWindow).__lvceTraceTimeline()
       let failedPostThrows = false
       try {
         port1.postMessage(() => {})
@@ -43,7 +52,7 @@ test('timeline preserves native message ports and bounds retained events', async
       })
       for (let index = 0; index < count; index++) port1.postMessage(index)
       const total = await delivered
-      const bounded = (globalThis as any).__lvceTraceTimeline()
+      const bounded = (globalThis as unknown as TimelineWindow).__lvceTraceTimeline()
       port1.close()
       port2.close()
       return {
@@ -64,10 +73,10 @@ test('timeline preserves native message ports and bounds retained events', async
       returnedUndefined: true,
       total: 5100,
     })
-    expect(result.snapshot.entries.some((entry: any) => entry.kind === 'rpc-sent' && entry.truncated)).toBe(true)
+    expect(result.snapshot.entries.some((entry) => entry.kind === 'rpc-sent' && entry.truncated)).toBe(true)
     expect(result.bounded.entries).toHaveLength(5000)
     expect(result.bounded.dropped).toBeGreaterThan(0)
-    const sequences = result.bounded.entries.map((entry: any) => entry.sequence)
+    const sequences = result.bounded.entries.map((entry) => entry.sequence)
     expect(sequences).toEqual(sequences.toSorted((a: number, b: number) => a - b))
     expect(new Set(sequences).size).toBe(sequences.length)
   } finally {

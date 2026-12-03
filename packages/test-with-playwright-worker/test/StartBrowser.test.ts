@@ -1,5 +1,5 @@
 import { afterEach, expect, jest, test } from '@jest/globals'
-import { chromium, firefox, webkit } from '@playwright/test'
+import { chromium, firefox, webkit, type Browser, type BrowserContext } from '@playwright/test'
 import { startBrowser } from '../src/parts/StartBrowser/StartBrowser.ts'
 
 const firefoxLaunch = jest.spyOn(firefox, 'launch')
@@ -12,7 +12,9 @@ afterEach(() => {
   webkitLaunch.mockReset()
 })
 
-const prepareLaunch = (mode: string): any => {
+const prepareLaunch = (
+  mode: string,
+): { close: jest.Mock<() => Promise<void>>; controller: AbortController; instance: object; page: object } => {
   const controller = new AbortController()
   const page = {}
   const close = jest.fn(async () => {})
@@ -24,13 +26,13 @@ const prepareLaunch = (mode: string): any => {
       return page
     },
   }
-  chromiumLaunch.mockImplementation(async (directory): Promise<any> => {
+  chromiumLaunch.mockImplementation(async (directory): Promise<BrowserContext> => {
     expect(directory).toBe('')
     if (mode === 'cancel during launch') controller.abort(new Error('launch cancelled'))
-    return instance
+    return instance as unknown as BrowserContext
   })
-  webkitLaunch.mockResolvedValue(instance as any)
-  firefoxLaunch.mockResolvedValue(instance as any)
+  webkitLaunch.mockResolvedValue(instance as unknown as BrowserContext)
+  firefoxLaunch.mockResolvedValue(instance as unknown as Browser)
   return { close, controller, instance, page }
 }
 

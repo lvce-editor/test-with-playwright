@@ -1,4 +1,6 @@
+import type { Browser, Page, Route } from '@playwright/test'
 import { expect, test } from '@jest/globals'
+import type { ScenarioResult } from '../src/fixture-types.d.ts'
 
 const runTestsSource = new URL('../../test-with-playwright-worker/src/parts/RunTests/RunTests.ts', import.meta.url)
 const { runTests } = await import(runTestsSource.href)
@@ -13,18 +15,18 @@ const TestState = await import(stateSource.href)
 test('fresh browsers discard prior origin state while preserving each scenario result', async () => {
   const browser = process.env['TEST_WITH_PLAYWRIGHT_BROWSER'] || 'chromium'
   const controller = new AbortController()
-  const sessions: any[] = []
-  const results: any[] = []
+  const sessions: { dispose: () => Promise<void>; page: Page }[] = []
+  const results: ScenarioResult[] = []
   const disposedBeforeNext: boolean[] = []
-  const browserHandles: any[] = []
-  const createPage = async (): Promise<any> => {
+  const browserHandles: Browser[] = []
+  const createPage = async (): Promise<(typeof sessions)[number]> => {
     if (sessions.length > 0) {
-      disposedBeforeNext.push(sessions.at(-1).page.isClosed() && !browserHandles.at(-1).isConnected())
+      disposedBeforeNext.push(sessions.at(-1)!.page.isClosed() && !browserHandles.at(-1)!.isConnected())
     }
     const session = await startBrowser({ browser, headless: true, signal: controller.signal })
     sessions.push(session)
     browserHandles.push(session.page.context().browser())
-    await session.page.route('**/tests/*.html', async (route: any) => {
+    await session.page.route('**/tests/*.html', async (route: Route) => {
       const first = route.request().url().endsWith('/first.html')
       await route.fulfill({
         body: `<script>
@@ -52,7 +54,7 @@ test('fresh browsers discard prior origin state while preserving each scenario r
       },
       headless: true,
       onFinalResult: async () => {},
-      onResult: async (result: any) => {
+      onResult: async (result: ScenarioResult) => {
         results.push(result)
       },
       page: firstSession.page,

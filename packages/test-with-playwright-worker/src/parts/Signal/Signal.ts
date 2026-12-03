@@ -1,1 +1,1 @@
-export const SIGINT: string = 'SIGINT'
+export const SIGINT = 'SIGINT'

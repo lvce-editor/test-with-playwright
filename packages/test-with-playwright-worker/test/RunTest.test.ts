@@ -1,6 +1,24 @@
+import type { Page } from '@playwright/test'
 import { expect, jest, test } from '@jest/globals'
 import { getUrlFromTestFile, navigateToTest, runTest } from '../src/parts/RunTest/RunTest.ts'
 import * as TestState from '../src/parts/TestState/TestState.ts'
+
+type Listener = (value: unknown) => void
+
+interface MockPage {
+  emit: (event: string, value: unknown) => void
+  exposeBinding: () => Promise<void>
+  goto: jest.Mock<(...args: Parameters<Page['goto']>) => Promise<void>>
+  locator: jest.Mock<
+    (...args: Parameters<Page['locator']>) => {
+      getAttribute: jest.Mock<() => Promise<string>>
+      textContent: jest.Mock<() => Promise<string | null>>
+      waitFor: jest.Mock<() => Promise<void>>
+    }
+  >
+  off: jest.Mock<(event: string, listener: Listener) => boolean | undefined>
+  on: jest.Mock<(event: string, listener: Listener) => void>
+}
 
 const createPage = ({
   state = 'pass',
@@ -8,25 +26,25 @@ const createPage = ({
 }: {
   readonly state?: string
   readonly text?: string | null
-} = {}): any => {
-  const listeners = new Map<string, Set<(value: any) => void>>()
+} = {}): MockPage => {
+  const listeners = new Map<string, Set<(value: unknown) => void>>()
   const testOverlay = {
     getAttribute: jest.fn(async (): Promise<string> => state),
     textContent: jest.fn(async (): Promise<string | null> => text),
     waitFor: jest.fn(async (): Promise<void> => {}),
   }
   return {
-    emit: (event: string, value: any): void => {
+    emit: (event: string, value: unknown): void => {
       const eventListeners = listeners.get(event) || []
       for (const listener of eventListeners) {
         listener(value)
       }
     },
     exposeBinding: async (): Promise<void> => {},
-    goto: jest.fn(async (): Promise<void> => {}),
-    locator: jest.fn(() => testOverlay),
-    off: jest.fn((event: string, listener: (value: any) => void) => listeners.get(event)?.delete(listener)),
-    on: jest.fn((event: string, listener: (value: any) => void) => {
+    goto: jest.fn<(...args: Parameters<Page['goto']>) => Promise<void>>(async () => {}),
+    locator: jest.fn<(...args: Parameters<Page['locator']>) => typeof testOverlay>(() => testOverlay),
+    off: jest.fn((event: string, listener: (value: unknown) => void) => listeners.get(event)?.delete(listener)),
+    on: jest.fn((event: string, listener: (value: unknown) => void) => {
       let eventListeners = listeners.get(event)
       if (!eventListeners) {
         eventListeners = new Set()
@@ -65,7 +83,7 @@ test('navigateToTest waits for the DOM instead of network idle', async () => {
     goto,
   }
 
-  await navigateToTest(page as any, 'http://127.0.0.1:3000/tests/about.open.html')
+  await navigateToTest(page as unknown as Page, 'http://127.0.0.1:3000/tests/about.open.html')
 
   expect(goto).toHaveBeenCalledWith('http://127.0.0.1:3000/tests/about.open.html', {
     waitUntil: 'domcontentloaded',
@@ -81,7 +99,7 @@ test('runTest reports SVG screenshot capture errors for a passing overlay', asyn
   }
 
   const result = await runTest({
-    page,
+    page: page as unknown as Page,
     port: 3000,
     svgScreenshotOptions,
     test: 'about.open.js',
@@ -102,7 +120,7 @@ test('runTest reports a passing overlay without an SVG screenshot', async () => 
   const page = createPage({ text: null })
 
   const result = await runTest({
-    page,
+    page: page as unknown as Page,
     port: 3000,
     test: 'about.open.js',
     testSrc: '/tmp/tests',
@@ -131,7 +149,7 @@ test('runTest fails on console warnings, errors, and uncaught page errors and re
 
   const result = await runTest({
     failOnConsoleMessages: true,
-    page,
+    page: page as unknown as Page,
     port: 3000,
     test: 'about.open.js',
     testSrc: '/tmp/tests',
@@ -161,7 +179,7 @@ test('runTest ignores console events when failOnConsoleMessages is disabled', as
   })
 
   const result = await runTest({
-    page,
+    page: page as unknown as Page,
     port: 3000,
     test: 'about.open.js',
     testSrc: '/tmp/tests',
@@ -184,7 +202,7 @@ test('runTest ignores ordinary console output when failOnConsoleMessages is enab
 
   const result = await runTest({
     failOnConsoleMessages: true,
-    page,
+    page: page as unknown as Page,
     port: 3000,
     test: 'about.open.js',
     testSrc: '/tmp/tests',
@@ -207,7 +225,7 @@ test('runTest retains scenario failures alongside console diagnostics', async ()
 
   const result = await runTest({
     failOnConsoleMessages: true,
-    page,
+    page: page as unknown as Page,
     port: 3000,
     test: 'about.open.js',
     testSrc: '/tmp/tests',
@@ -231,7 +249,7 @@ test('runTest does not carry console messages into the next test', async () => {
 
   const firstResult = await runTest({
     failOnConsoleMessages: true,
-    page,
+    page: page as unknown as Page,
     port: 3000,
     test: 'first.js',
     testSrc: '/tmp/tests',
@@ -239,7 +257,7 @@ test('runTest does not carry console messages into the next test', async () => {
   })
   const secondResult = await runTest({
     failOnConsoleMessages: true,
-    page,
+    page: page as unknown as Page,
     port: 3000,
     test: 'second.js',
     testSrc: '/tmp/tests',
@@ -257,7 +275,7 @@ test('runTest reports a failed overlay without capturing a screenshot', async ()
   })
 
   const result = await runTest({
-    page,
+    page: page as unknown as Page,
     port: 3000,
     svgScreenshotOptions: {
       directory: '/tmp/screenshots',
@@ -280,7 +298,7 @@ test('runTest reports navigation errors', async () => {
   page.goto.mockRejectedValue(new Error('navigation failed'))
 
   const result = await runTest({
-    page,
+    page: page as unknown as Page,
     port: 3000,
     test: 'about.open.js',
     testSrc: '/tmp/tests',
@@ -298,7 +316,7 @@ test('runTest stringifies non-error failures', async () => {
   page.goto.mockRejectedValue('navigation failed')
 
   const result = await runTest({
-    page,
+    page: page as unknown as Page,
     port: 3000,
     test: 'about.open.js',
     testSrc: '/tmp/tests',
@@ -318,7 +336,7 @@ test.each(['chromium', 'firefox', 'webkit'])(
 
     const result = await runTest({
       browser,
-      page,
+      page: page as unknown as Page,
       port: 3000,
       test: 'about.open.js',
       testSrc: '/tmp/tests',
@@ -335,11 +353,11 @@ test.each(['chromium', 'firefox', 'webkit'])(
 
 test('WebKit commit still fails when the completion overlay cannot be read', async () => {
   const page = createPage()
-  page.locator().textContent.mockRejectedValue(new Error('completion overlay unavailable'))
+  page.locator('#TestOverlay').textContent.mockRejectedValue(new Error('completion overlay unavailable'))
 
   const result = await runTest({
     browser: 'webkit',
-    page,
+    page: page as unknown as Page,
     port: 3000,
     test: 'about.open.js',
     testSrc: '/tmp/tests',

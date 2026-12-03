@@ -1,7 +1,9 @@
 import type { expect as PlaywrightExpect, Page } from '@playwright/test'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import type { ElectronLaunch } from '../StartElectron/StartElectron.ts'
 import type { SvgScreenshotOptions } from '../SvgScreenshotOptions/SvgScreenshotOptions.ts'
+import type { TestResult } from '../TestResult/TestResult.ts'
 import * as CaptureSvgScreenshot from '../CaptureSvgScreenshot/CaptureSvgScreenshot.ts'
 import * as PageMessages from '../PageMessages/PageMessages.ts'
 import * as TestState from '../TestState/TestState.ts'
@@ -10,7 +12,7 @@ interface ElectronTestModule {
   readonly skip?: number
   readonly test: (context: {
     readonly Locator: (selector: string) => ReturnType<Page['locator']>
-    readonly electronApp: any
+    readonly electronApp: ElectronLaunch['electronApp']
     readonly expect: typeof PlaywrightExpect
     readonly page: Page
   }) => Promise<void>
@@ -49,17 +51,17 @@ export const runElectronTest = async ({
   testSrc,
   timeout,
 }: {
-  readonly electronApp: any
+  readonly electronApp: ElectronLaunch['electronApp']
   readonly page: Page
   readonly test: string
   readonly testSrc: string
   readonly timeout: number
   readonly failOnConsoleMessages?: boolean
   readonly svgScreenshotOptions?: SvgScreenshotOptions
-}): Promise<any> => {
+}): Promise<TestResult> => {
   const start = performance.now()
   const pageMessages = failOnConsoleMessages ? PageMessages.createPageMessages(page) : undefined
-  let result: any
+  let result: TestResult
   try {
     const testModule = await importTestModule(testSrc, test)
     if (testModule.skip) {

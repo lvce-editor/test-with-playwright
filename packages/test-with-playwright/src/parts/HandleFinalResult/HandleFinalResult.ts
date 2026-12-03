@@ -1,6 +1,6 @@
 import * as GetFinalResultMessage from '../GetFinalResultMessage/GetFinalResultMessage.ts'
 
-interface FinalResult {
+export interface FinalResult {
   end: number
   failed: number
   passed: number

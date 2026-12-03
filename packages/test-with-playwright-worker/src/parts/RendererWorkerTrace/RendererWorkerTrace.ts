@@ -33,7 +33,9 @@ export const exportTrace = async ({
     capture = await page.evaluate((traceSelector) => {
       return {
         text: globalThis.document.querySelector<HTMLScriptElement>(traceSelector)?.textContent || undefined,
-        timeline: (globalThis as any).__lvceTraceTimeline?.(),
+        timeline: (
+          globalThis as typeof globalThis & { readonly __lvceTraceTimeline?: () => object }
+        ).__lvceTraceTimeline?.(),
       }
     }, selector)
   } catch {

@@ -1,10 +1,11 @@
+import type { Page } from '@playwright/test'
 import { expect, jest, test } from '@jest/globals'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as RendererWorkerTrace from '../src/parts/RendererWorkerTrace/RendererWorkerTrace.ts'
 
-const createPage = (text: string | undefined, timeline?: object): any => {
+const createPage = (text: string | undefined, timeline?: object): Page => {
   return {
     evaluate: jest.fn(async (callback: (selector: string) => string | undefined, selector: string) => {
       const originalDocument = Object.getOwnPropertyDescriptor(globalThis, 'document')
@@ -24,16 +25,16 @@ const createPage = (text: string | undefined, timeline?: object): any => {
         if (originalTimeline) {
           Object.defineProperty(globalThis, '__lvceTraceTimeline', originalTimeline)
         } else {
-          delete (globalThis as any).__lvceTraceTimeline
+          delete (globalThis as typeof globalThis & { __lvceTraceTimeline?: () => unknown }).__lvceTraceTimeline
         }
         if (originalDocument) {
           Object.defineProperty(globalThis, 'document', originalDocument)
         } else {
-          delete (globalThis as any).document
+          delete (globalThis as Partial<typeof globalThis>).document
         }
       }
     }),
-  }
+  } as unknown as Page
 }
 
 test('exportTrace writes browser trace json', async () => {
@@ -92,7 +93,7 @@ test('exportTrace ignores pages that cannot be evaluated', async () => {
   await expect(
     RendererWorkerTrace.exportTrace({
       directory: '/tmp/renderer-worker-traces',
-      page: page as any,
+      page: page as unknown as Page,
       test: 'viewlet.explorer-open.js',
     }),
   ).resolves.toBe(false)

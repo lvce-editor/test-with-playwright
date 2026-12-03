@@ -1,15 +1,34 @@
+import type { Page } from '@playwright/test'
 import { expect, jest, test } from '@jest/globals'
 import * as RunTestsWithReusedPage from '../src/parts/RunTestsWithReusedPage/RunTestsWithReusedPage.ts'
 import * as TestState from '../src/parts/TestState/TestState.ts'
 
-const createPage = (text: string): any => {
-  const listeners = new Map<string, Set<(value: any) => void>>()
+type Listener = (value: unknown) => void
+
+interface MockPage {
+  emit: (event: string, value: unknown) => void
+  evaluate: jest.Mock<() => Promise<object>>
+  exposeBinding: () => Promise<void>
+  goto: jest.Mock<(...args: Parameters<Page['goto']>) => Promise<void>>
+  locator: jest.Mock<
+    (...args: Parameters<Page['locator']>) => {
+      textContent: jest.Mock<() => Promise<string>>
+      waitFor: jest.Mock<() => Promise<void>>
+    }
+  >
+  off: jest.Mock<(event: string, listener: Listener) => boolean | undefined>
+  on: jest.Mock<(event: string, listener: Listener) => void>
+  waitForFunction: jest.Mock<(callback: (selector: string) => boolean, selector: string) => Promise<void>>
+}
+
+const createPage = (text: string): MockPage => {
+  const listeners = new Map<string, Set<(value: unknown) => void>>()
   const testResults = {
     textContent: jest.fn(async (): Promise<string> => text),
     waitFor: jest.fn(async (): Promise<void> => {}),
   }
   return {
-    emit: (event: string, value: any): void => {
+    emit: (event: string, value: unknown): void => {
       const eventListeners = listeners.get(event) || []
       for (const listener of eventListeners) {
         listener(value)
@@ -17,10 +36,10 @@ const createPage = (text: string): any => {
     },
     evaluate: jest.fn(async (): Promise<object> => ({ text: undefined, timeline: undefined })),
     exposeBinding: async (): Promise<void> => {},
-    goto: jest.fn(async (): Promise<void> => {}),
-    locator: jest.fn(() => testResults),
-    off: jest.fn((event: string, listener: (value: any) => void) => listeners.get(event)?.delete(listener)),
-    on: jest.fn((event: string, listener: (value: any) => void) => {
+    goto: jest.fn<(...args: Parameters<Page['goto']>) => Promise<void>>(async () => {}),
+    locator: jest.fn<(...args: Parameters<Page['locator']>) => typeof testResults>(() => testResults),
+    off: jest.fn((event: string, listener: (value: unknown) => void) => listeners.get(event)?.delete(listener)),
+    on: jest.fn((event: string, listener: (value: unknown) => void) => {
       let eventListeners = listeners.get(event)
       if (!eventListeners) {
         eventListeners = new Set()
@@ -44,7 +63,7 @@ const createPage = (text: string): any => {
         if (originalDocument) {
           Object.defineProperty(globalThis, 'document', originalDocument)
         } else {
-          delete (globalThis as any).document
+          delete (globalThis as Partial<typeof globalThis>).document
         }
       }
     }),
@@ -60,14 +79,14 @@ test('runTestsWithReusedPage reports console messages as an aggregate failure', 
       type: () => 'warning',
     })
   })
-  const onResult = jest.fn(async (_result: any): Promise<void> => {})
-  const onFinalResult = jest.fn(async (_result: any): Promise<void> => {})
+  const onResult = jest.fn(async (_result: unknown): Promise<void> => {})
+  const onFinalResult = jest.fn(async (_result: unknown): Promise<void> => {})
 
   await RunTestsWithReusedPage.runTestsWithReusedPage({
     failOnConsoleMessages: true,
     onFinalResult,
     onResult,
-    page,
+    page: page as unknown as Page,
     port: 1234,
     testPath: '/test/e2e',
     timeout: 1000,
@@ -108,14 +127,14 @@ test('runTestsWithReusedPage navigates once and reports parsed results', async (
       },
     ]),
   )
-  const onResult = jest.fn(async (_result: any): Promise<void> => {})
-  const onFinalResult = jest.fn(async (_result: any): Promise<void> => {})
+  const onResult = jest.fn(async (_result: unknown): Promise<void> => {})
+  const onFinalResult = jest.fn(async (_result: unknown): Promise<void> => {})
 
   await RunTestsWithReusedPage.runTestsWithReusedPage({
     filter: 'A',
     onFinalResult,
     onResult,
-    page,
+    page: page as unknown as Page,
     port: 1234,
     testPath: '/test/e2e',
     timeout: 1000,
@@ -163,13 +182,13 @@ test('runTestsWithReusedPage enables renderer worker tracing and requests export
       },
     ]),
   )
-  const onResult = jest.fn(async (_result: any): Promise<void> => {})
-  const onFinalResult = jest.fn(async (_result: any): Promise<void> => {})
+  const onResult = jest.fn(async (_result: unknown): Promise<void> => {})
+  const onFinalResult = jest.fn(async (_result: unknown): Promise<void> => {})
 
   await RunTestsWithReusedPage.runTestsWithReusedPage({
     onFinalResult,
     onResult,
-    page,
+    page: page as unknown as Page,
     port: 1234,
     rendererWorkerTraceDirectory: '/tmp/renderer-worker-traces',
     testPath: '/test/e2e',
@@ -185,13 +204,13 @@ test('runTestsWithReusedPage enables renderer worker tracing and requests export
 
 test('runTestsWithReusedPage reports invalid json as _all.html failure', async () => {
   const page = createPage('{')
-  const onResult = jest.fn(async (_result: any): Promise<void> => {})
-  const onFinalResult = jest.fn(async (_result: any): Promise<void> => {})
+  const onResult = jest.fn(async (_result: unknown): Promise<void> => {})
+  const onFinalResult = jest.fn(async (_result: unknown): Promise<void> => {})
 
   await RunTestsWithReusedPage.runTestsWithReusedPage({
     onFinalResult,
     onResult,
-    page,
+    page: page as unknown as Page,
     port: 1234,
     testPath: '/test/e2e',
     timeout: 1000,
@@ -223,13 +242,13 @@ test.each([
   ['a non-finite end time', '[{"end":1e999,"name":"test.js","start":1,"status":"pass"}]'],
 ])('runTestsWithReusedPage reports %s as _all.html failure', async (_name, text) => {
   const page = createPage(text)
-  const onResult = jest.fn(async (_result: any): Promise<void> => {})
-  const onFinalResult = jest.fn(async (_result: any): Promise<void> => {})
+  const onResult = jest.fn(async (_result: unknown): Promise<void> => {})
+  const onFinalResult = jest.fn(async (_result: unknown): Promise<void> => {})
 
   await RunTestsWithReusedPage.runTestsWithReusedPage({
     onFinalResult,
     onResult,
-    page,
+    page: page as unknown as Page,
     port: 1234,
     testPath: '/test/e2e',
     timeout: 1000,
@@ -243,13 +262,13 @@ test.each([
 
 test('runTestsWithReusedPage reports empty test results', async () => {
   const page = createPage('')
-  const onResult = jest.fn(async (_result: any): Promise<void> => {})
-  const onFinalResult = jest.fn(async (_result: any): Promise<void> => {})
+  const onResult = jest.fn(async (_result: unknown): Promise<void> => {})
+  const onFinalResult = jest.fn(async (_result: unknown): Promise<void> => {})
 
   await RunTestsWithReusedPage.runTestsWithReusedPage({
     onFinalResult,
     onResult,
-    page,
+    page: page as unknown as Page,
     port: 1234,
     testPath: '/test/e2e',
     timeout: 1000,
@@ -264,13 +283,13 @@ test('runTestsWithReusedPage reports empty test results', async () => {
 test('runTestsWithReusedPage stringifies non-error navigation failures', async () => {
   const page = createPage('[]')
   page.goto.mockRejectedValue('navigation failed')
-  const onResult = jest.fn(async (_result: any): Promise<void> => {})
-  const onFinalResult = jest.fn(async (_result: any): Promise<void> => {})
+  const onResult = jest.fn(async (_result: unknown): Promise<void> => {})
+  const onFinalResult = jest.fn(async (_result: unknown): Promise<void> => {})
 
   await RunTestsWithReusedPage.runTestsWithReusedPage({
     onFinalResult,
     onResult,
-    page,
+    page: page as unknown as Page,
     port: 1234,
     testPath: '/test/e2e',
     timeout: 1000,
@@ -286,14 +305,14 @@ test('WebKit reused page waits for commit and reads completed results', async ()
   const page = createPage(
     JSON.stringify([{ end: 2, error: 'scenario failed', name: 'test.js', start: 1, status: 'fail' }]),
   )
-  const onResult = jest.fn(async (_result: any): Promise<void> => {})
-  const onFinalResult = jest.fn(async (_result: any): Promise<void> => {})
+  const onResult = jest.fn(async (_result: unknown): Promise<void> => {})
+  const onFinalResult = jest.fn(async (_result: unknown): Promise<void> => {})
 
   await RunTestsWithReusedPage.runTestsWithReusedPage({
     browser: 'webkit',
     onFinalResult,
     onResult,
-    page,
+    page: page as unknown as Page,
     port: 1234,
     testPath: '/test/e2e',
     timeout: 1000,

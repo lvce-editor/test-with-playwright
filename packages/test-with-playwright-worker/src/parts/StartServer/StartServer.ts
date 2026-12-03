@@ -1,3 +1,4 @@
+import type { ChildProcess } from 'node:child_process'
 import { fork } from 'node:child_process'
 import * as TestServerHost from '../TestServerHost/TestServerHost.ts'
 
@@ -6,10 +7,10 @@ export const getServerArgs = (link: readonly string[] | undefined): string[] => 
 }
 
 /**
- *
- * @param {{signal:AbortSignal, port:number, serverPath:string, onlyExtension:string, testPath:string}} param0
- * @returns
- */
+
+@param {{signal:AbortSignal, port:number, serverPath:string, onlyExtension:string, testPath:string}} param0
+@returns
+*/
 export const startServer = async ({
   link,
   onlyExtension,
@@ -24,7 +25,7 @@ export const startServer = async ({
   serverPath: string
   signal: AbortSignal
   testPath: string
-}): Promise<any> => {
+}): Promise<ChildProcess> => {
   const child = fork(serverPath, getServerArgs(link), {
     // signal,
     env: {

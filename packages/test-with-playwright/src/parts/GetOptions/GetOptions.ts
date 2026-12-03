@@ -79,13 +79,13 @@ const validateCoverageOptions = (
   browser: Browser,
   runtime: Runtime,
 ): void => {
-  if (options.coverage && runtime === 'browser' && browser !== 'chromium') {
+  if (runtime === 'browser' && browser !== 'chromium' && options.coverage) {
     throw new Error('[test-with-playwright] --coverage is only supported with Chromium-based browsers')
   }
-  if (options.coverageTarget && runtime !== 'browser') {
+  if (runtime !== 'browser' && options.coverageTarget) {
     throw new Error('[test-with-playwright] coverageTarget is only supported with the browser runtime')
   }
-  if (options.coverageTarget && browser !== 'chromium') {
+  if (browser !== 'chromium' && options.coverageTarget) {
     console.info(
       '[test-with-playwright] worker coverage is skipped outside Chromium; running tests without its threshold',
     )
@@ -94,7 +94,7 @@ const validateCoverageOptions = (
     delete options.coverageThreshold
   }
   if (options.coverageThreshold !== undefined) {
-    const threshold = Number(options.coverageThreshold)
+    const threshold = options.coverageThreshold
     if (!Number.isFinite(threshold) || threshold < 0 || threshold > 100) {
       throw new TypeError('[test-with-playwright] coverageThreshold must be a number from 0 to 100')
     }
@@ -120,7 +120,7 @@ export const getOptions = ({ argv, config = {}, env }: Readonly<GetOptionsParams
   const browser = mergedOptions.browser ?? defaultOptions.browser
   const runtime = mergedOptions.runtime ?? defaultOptions.runtime
   validateCoverageOptions(mergedOptions, browser, runtime)
-  if (mergedOptions.reusePage && runtime === 'electron') {
+  if (runtime === 'electron' && mergedOptions.reusePage) {
     throw new Error('[test-with-playwright] --reuse-page is only supported with --runtime=browser')
   }
   validateRendererWorkerTrace(mergedOptions.traceRendererWorker, runtime)
