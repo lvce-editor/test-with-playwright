@@ -1,14 +1,14 @@
-import type { chromium as PlaywrightChromium } from '@playwright/test'
+import type { Browser as BrowserInstance, BrowserContext, chromium as PlaywrightChromium, Page } from '@playwright/test'
 import * as PatchPlaywrightFirefoxWorkerWebSocket from '../PatchPlaywrightFirefoxWorkerWebSocket/PatchPlaywrightFirefoxWorkerWebSocket.ts'
 
 type Browser = 'chromium' | 'firefox' | 'webkit'
 type BrowserLauncher = typeof PlaywrightChromium
 
 /**
- *
- * @param {{browser:'chromium'|'firefox'|'webkit', signal:AbortSignal, headless:boolean}} options
- * @returns
- */
+
+@param {{browser:'chromium'|'firefox'|'webkit', signal:AbortSignal, headless:boolean}} options
+@returns
+*/
 const getLauncher = async (browser: Browser): Promise<BrowserLauncher> => {
   const { chromium, firefox, webkit } = await import('@playwright/test')
   switch (browser) {
@@ -29,7 +29,7 @@ export const startBrowser = async ({
   readonly browser: Browser
   readonly signal: AbortSignal
   readonly headless: boolean
-}): Promise<{ browser: any; page: any; dispose: () => Promise<void> }> => {
+}): Promise<{ browser: BrowserInstance | BrowserContext; page: Page; dispose: () => Promise<void> }> => {
   if (browser === 'firefox') {
     await PatchPlaywrightFirefoxWorkerWebSocket.patchPlaywrightFirefoxWorkerWebSocket()
   }

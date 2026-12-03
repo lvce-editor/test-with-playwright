@@ -1,3 +1,4 @@
+import type { Route } from '@playwright/test'
 import { expect, test } from '@jest/globals'
 
 const source = new URL('../../test-with-playwright-worker/src/parts/StartBrowser/StartBrowser.ts', import.meta.url)
@@ -48,7 +49,7 @@ if (browserName === 'chromium') {
     const controller = new AbortController()
     const launch = await startBrowser({ browser: 'chromium', headless: true, signal: controller.signal })
     try {
-      await launch.page.route('http://localhost/handles', async (route: any) => {
+      await launch.page.route('http://localhost/handles', async (route: Route) => {
         await route.fulfill({ body: '<html></html>', contentType: 'text/html' })
       })
       await launch.page.goto('http://localhost/handles')

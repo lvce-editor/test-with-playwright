@@ -1,5 +1,5 @@
 import { afterEach, expect, jest, test } from '@jest/globals'
-import { _electron } from '@playwright/test'
+import { _electron, type ElectronApplication } from '@playwright/test'
 import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { startElectron } from '../src/parts/StartElectron/StartElectron.ts'
@@ -12,22 +12,33 @@ afterEach(async () => {
   launch.mockReset()
 })
 
-const prepareLaunch = (mode: string): any => {
+const prepareLaunch = (
+  mode: string,
+): {
+  close: jest.Mock<() => Promise<void>>
+  controller: AbortController
+  page: object
+  pending: ReturnType<typeof startElectron>
+  state: { profile: string }
+} => {
   const controller = new AbortController()
   const page = {}
   const close = jest.fn(async () => {})
   const state = { profile: '' }
-  launch.mockImplementation(async (options: any): Promise<any> => {
-    state.profile = options.args
-      .find((arg: string) => arg.startsWith('--user-data-dir='))
-      .slice('--user-data-dir='.length)
+  launch.mockImplementation(async (options): Promise<ElectronApplication> => {
+    const userDataArg = options?.args?.find((arg) => arg.startsWith('--user-data-dir='))
+    const env = options?.env
+    if (!userDataArg || !env?.XDG_CONFIG_HOME) {
+      throw new Error('Missing isolated Electron profile')
+    }
+    state.profile = userDataArg.slice('--user-data-dir='.length)
     profiles.push(state.profile)
-    expect(options.env.XDG_CONFIG_HOME).toBe(join(state.profile, 'config'))
-    expect(options.env.XDG_DATA_HOME).toBe(join(state.profile, 'data'))
-    expect(options.env.XDG_CACHE_HOME).toBe(join(state.profile, 'cache'))
-    expect(options.env.XDG_STATE_HOME).toBe(join(state.profile, 'state'))
-    await mkdir(options.env.XDG_CONFIG_HOME, { recursive: true })
-    await writeFile(join(options.env.XDG_CONFIG_HOME, 'settings.json'), '{"test":true}')
+    expect(env.XDG_CONFIG_HOME).toBe(join(state.profile, 'config'))
+    expect(env.XDG_DATA_HOME).toBe(join(state.profile, 'data'))
+    expect(env.XDG_CACHE_HOME).toBe(join(state.profile, 'cache'))
+    expect(env.XDG_STATE_HOME).toBe(join(state.profile, 'state'))
+    await mkdir(env.XDG_CONFIG_HOME, { recursive: true })
+    await writeFile(join(env.XDG_CONFIG_HOME, 'settings.json'), '{"test":true}')
     if (mode === 'launch failure') throw new Error('launch failed')
     if (mode === 'cancel during launch') controller.abort(new Error('launch cancelled'))
     return {
@@ -36,7 +47,7 @@ const prepareLaunch = (mode: string): any => {
         if (mode === 'first window failure') throw new Error('window failed')
         return page
       },
-    }
+    } as unknown as ElectronApplication
   })
   const pending = startElectron({
     runtimeOptions: {

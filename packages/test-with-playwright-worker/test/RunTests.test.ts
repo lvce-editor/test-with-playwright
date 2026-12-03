@@ -1,13 +1,14 @@
+import type { Page } from '@playwright/test'
 import { expect, jest, test } from '@jest/globals'
 import { runTests, type TestPage } from '../src/parts/RunTests/RunTests.ts'
 import * as TestState from '../src/parts/TestState/TestState.ts'
 
-const createTestPage = (state: string): TestPage => {
+const createTestPage = (state: string): TestPage & { dispose: jest.Mock<() => Promise<void>> } => {
   let navigated = false
   const overlay = {
     getAttribute: jest.fn(async (): Promise<string> => state),
     textContent: jest.fn(async (): Promise<string> => 'scenario result'),
-    waitFor: jest.fn(async (_result: any): Promise<void> => {}),
+    waitFor: jest.fn(async (_result: unknown): Promise<void> => {}),
   }
   return {
     dispose: jest.fn(async (): Promise<void> => {}),
@@ -18,7 +19,7 @@ const createTestPage = (state: string): TestPage => {
         navigated = true
       }),
       locator: jest.fn(() => overlay),
-    } as any,
+    } as unknown as Page,
   }
 }
 
@@ -29,15 +30,15 @@ test.each(['chromium', 'webkit'])('isolated %s pages preserve results without re
   const disposedBeforeNext: boolean[] = []
   const createPage = jest.fn(async (): Promise<TestPage> => {
     if (createPage.mock.calls.length === 1) return first
-    disposedBeforeNext.push((first.dispose as any).mock.calls.length === 1)
+    disposedBeforeNext.push(first.dispose.mock.calls.length === 1)
     if (createPage.mock.calls.length === 3) {
-      disposedBeforeNext.push((second.dispose as any).mock.calls.length === 1)
+      disposedBeforeNext.push(second.dispose.mock.calls.length === 1)
       return third
     }
     return second
   })
-  const onResult = jest.fn(async (_result: any): Promise<void> => {})
-  const onFinalResult = jest.fn(async (_result: any): Promise<void> => {})
+  const onResult = jest.fn(async (_result: unknown): Promise<void> => {})
+  const onFinalResult = jest.fn(async (_result: unknown): Promise<void> => {})
 
   await runTests({
     browser,
@@ -71,7 +72,7 @@ test.each(['chromium', 'webkit'])('isolated %s pages preserve results without re
 
 test('caller-owned page is preserved when no page factory is provided', async () => {
   const resource = createTestPage('pass')
-  const onResult = jest.fn(async (_result: any): Promise<void> => {})
+  const onResult = jest.fn(async (_result: unknown): Promise<void> => {})
   await runTests({
     failOnConsoleMessages: false,
     headless: true,

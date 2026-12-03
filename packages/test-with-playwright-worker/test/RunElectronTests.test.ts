@@ -1,7 +1,9 @@
+import type { Page } from '@playwright/test'
 import { afterEach, expect, jest, test } from '@jest/globals'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { ElectronLaunch } from '../src/parts/StartElectron/StartElectron.ts'
 import * as RunElectronTests from '../src/parts/RunElectronTests/RunElectronTests.ts'
 
 const temporaryDirectories: string[] = []
@@ -40,19 +42,19 @@ export const test = async () => {
 }
 
 test('runElectronTests filters tests and reports exact results', async () => {
-  const onResult = jest.fn(async (_result: any): Promise<void> => {})
-  const onFinalResult = jest.fn(async (_result: any): Promise<void> => {})
+  const onResult = jest.fn(async (_result: unknown): Promise<void> => {})
+  const onFinalResult = jest.fn(async (_result: unknown): Promise<void> => {})
   const testSrc = await createTestSrc()
 
   await RunElectronTests.runElectronTests({
-    electronApp: {},
+    electronApp: {} as ElectronLaunch['electronApp'],
     failOnConsoleMessages: false,
     filter: 'A',
     onFinalResult,
     onResult,
     page: {
       locator: () => 'unused',
-    } as any,
+    } as unknown as Page,
     tests: ['test-A.mjs', 'test-B.mjs'],
     testSrc,
     timeout: 1000,
@@ -74,18 +76,18 @@ test('runElectronTests filters tests and reports exact results', async () => {
 })
 
 test('runElectronTests reports passed, skipped, and failed tests without a filter', async () => {
-  const onResult = jest.fn(async (_result: any): Promise<void> => {})
-  const onFinalResult = jest.fn(async (_result: any): Promise<void> => {})
+  const onResult = jest.fn(async (_result: unknown): Promise<void> => {})
+  const onFinalResult = jest.fn(async (_result: unknown): Promise<void> => {})
   const testSrc = await createTestSrc()
 
   await RunElectronTests.runElectronTests({
-    electronApp: {},
+    electronApp: {} as ElectronLaunch['electronApp'],
     failOnConsoleMessages: false,
     onFinalResult,
     onResult,
     page: {
       locator: () => 'unused',
-    } as any,
+    } as unknown as Page,
     tests: ['test-A.mjs', 'test-B.mjs', 'test-C.mjs'],
     testSrc,
     timeout: 1000,
@@ -100,19 +102,19 @@ test('runElectronTests reports passed, skipped, and failed tests without a filte
 })
 
 test('runElectronTests forwards SVG screenshot options', async () => {
-  const onResult = jest.fn(async (_result: any): Promise<void> => {})
-  const onFinalResult = jest.fn(async (_result: any): Promise<void> => {})
+  const onResult = jest.fn(async (_result: unknown): Promise<void> => {})
+  const onFinalResult = jest.fn(async (_result: unknown): Promise<void> => {})
   const testSrc = await createTestSrc()
 
   await RunElectronTests.runElectronTests({
-    electronApp: {},
+    electronApp: {} as ElectronLaunch['electronApp'],
     failOnConsoleMessages: false,
     filter: 'B',
     onFinalResult,
     onResult,
     page: {
       locator: () => 'unused',
-    } as any,
+    } as unknown as Page,
     svgScreenshotOptions: {
       directory: '/tmp/screenshots',
       name: 'chromium',

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { basename, dirname } from 'node:path'
 import type { SvgScreenshotOptions } from '../SvgScreenshotOptions/SvgScreenshotOptions.ts'
+import type { TestResult } from '../TestResult/TestResult.ts'
 import * as CaptureSvgScreenshot from '../CaptureSvgScreenshot/CaptureSvgScreenshot.ts'
 import * as GetTestState from '../GetTestState/GetTestState.ts'
 import * as PageMessages from '../PageMessages/PageMessages.ts'
@@ -9,10 +10,10 @@ import * as TestServerHost from '../TestServerHost/TestServerHost.ts'
 import * as TestState from '../TestState/TestState.ts'
 
 /**
- * @param {string} absolutePath
- * @param {number} port
- * @param {boolean} traceFocus
- */
+@param {string} absolutePath
+@param {number} port
+@param {boolean} traceFocus
+*/
 export const getUrlFromTestFile = (
   absolutePath: string,
   port: number,
@@ -46,8 +47,8 @@ export const runTest = async ({
   test,
   testSrc,
   timeout,
-  traceFocus,
-  traceRendererWorker,
+  traceFocus = false,
+  traceRendererWorker = false,
   updateSvgScreenshots = false,
 }: {
   readonly updateSvgScreenshots?: boolean
@@ -61,13 +62,13 @@ export const runTest = async ({
   readonly traceRendererWorker?: boolean
   readonly failOnConsoleMessages?: boolean
   readonly svgScreenshotOptions?: SvgScreenshotOptions
-}): Promise<any> => {
+}): Promise<TestResult> => {
   const start = performance.now()
   const pageMessages = failOnConsoleMessages ? PageMessages.createPageMessages(page) : undefined
-  let result: any
+  let result: TestResult
   try {
     await ScreenshotMatcher.install(page, dirname(testSrc), updateSvgScreenshots)
-    const url = getUrlFromTestFile(test, port, traceFocus ?? false, traceRendererWorker ?? false)
+    const url = getUrlFromTestFile(test, port, traceFocus, traceRendererWorker)
     await navigateToTest(page, url, browser)
     const testOverlay = page.locator('#TestOverlay')
     await testOverlay.waitFor({
@@ -76,9 +77,8 @@ export const runTest = async ({
     })
     const text = await testOverlay.textContent()
     const testOverlayState = await testOverlay.getAttribute('data-state')
-    // @ts-ignore
-    const testState = GetTestState.getTestState(testOverlayState, text || '')
-    if (testState.status === TestState.Pass && svgScreenshotOptions) {
+    const { status } = GetTestState.getTestState(testOverlayState, text || '')
+    if (svgScreenshotOptions && status === TestState.Pass) {
       await CaptureSvgScreenshot.captureSvgScreenshot({
         options: svgScreenshotOptions,
         page,
@@ -87,12 +87,11 @@ export const runTest = async ({
     }
     const end = performance.now()
     result = {
-      // @ts-ignore
-      ...testState,
       end,
       error: text,
       name: test,
       start,
+      status,
     }
   } catch (error) {
     const end = performance.now()

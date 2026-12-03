@@ -1,4 +1,5 @@
 import { resolve } from 'node:path'
+import type { commandMap as defaultCommandMap } from '../CommandMap/CommandMap.ts'
 import * as GetHelpMessage from '../GetHelpMessage/GetHelpMessage.ts'
 import * as GetOptions from '../GetOptions/GetOptions.ts'
 import * as GetRuntimeOptions from '../GetRuntimeOptions/GetRuntimeOptions.ts'
@@ -9,7 +10,7 @@ import * as RunAllTests from '../RunAllTests/RunAllTests.ts'
 
 interface HandleCliArgsParams {
   argv: string[]
-  commandMap: any
+  commandMap: typeof defaultCommandMap
   cwd: string
   env: NodeJS.ProcessEnv
 }
@@ -42,7 +43,6 @@ export const handleCliArgs = async ({ argv, commandMap, cwd, env }: Readonly<Han
     return
   }
   const config = await LoadConfig.loadConfig(cwd)
-  const options = GetOptions.getOptions({ argv, config, env })
   const {
     browser,
     coverage,
@@ -69,7 +69,7 @@ export const handleCliArgs = async ({ argv, commandMap, cwd, env }: Readonly<Han
     traceFocus,
     traceRendererWorker,
     updateSvgScreenshots,
-  } = options
+  } = GetOptions.getOptions({ argv, config, env })
   const testWorkerUri = GetTestWorkerUrl.getTestWorkerUrl()
   const runtimeOptions = await GetRuntimeOptions.getRuntimeOptions({
     cwd,

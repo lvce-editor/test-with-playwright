@@ -11,7 +11,7 @@ const temporaryServerRootRegex = /^\/[a-f\d]{7,}(?=\/(?:js|packages)\/)/
 const windowsDrivePrefixRegex = /^[a-z]:/i
 
 const getExternalSourceMap = async (source: string, url: string): Promise<{ sourcemap: object } | undefined> => {
-  const sourceMapUrl = source.match(externalSourceMapUrlRegex)?.[1]
+  const sourceMapUrl = externalSourceMapUrlRegex.exec(source)?.[1]
   if (!sourceMapUrl) {
     return undefined
   }

@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import type { ChildProcess } from 'node:child_process'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -16,13 +17,13 @@ interface ElectronRuntimeOptions {
 
 interface ElectronApp {
   readonly close: () => Promise<void>
-  readonly firstWindow: (options: { readonly timeout: number }) => Promise<any>
+  readonly firstWindow: (options: { readonly timeout: number }) => Promise<Page>
   readonly process: () => ChildProcess
 }
 
 export interface ElectronLaunch extends AsyncDisposable {
   readonly electronApp: ElectronApp
-  readonly page: any
+  readonly page: Page
 }
 
 const closeElectron = async ({
@@ -47,7 +48,7 @@ const createElectronLaunch = ({
   userDataDir,
 }: {
   readonly electronApp: ElectronApp
-  readonly page: any
+  readonly page: Page
   readonly signal: AbortSignal
   readonly userDataDir: string
 }): ElectronLaunch => {

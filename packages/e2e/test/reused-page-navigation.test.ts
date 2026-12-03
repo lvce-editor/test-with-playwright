@@ -1,5 +1,6 @@
 import { expect, test } from '@jest/globals'
 import { chromium, firefox, webkit } from '@playwright/test'
+import type { ScenarioResult } from '../src/fixture-types.d.ts'
 
 const workerSource = new URL('../../test-with-playwright-worker/src/parts/', import.meta.url)
 const RunTestsWithReusedPage = await import(
@@ -26,10 +27,10 @@ test('reused page reports results while a background request remains pending', a
         contentType: 'text/html',
       })
     })
-    const results: any[] = []
+    const results: ScenarioResult[] = []
     await RunTestsWithReusedPage.runTestsWithReusedPage({
       onFinalResult: async () => {},
-      onResult: async (result: any) => {
+      onResult: async (result: ScenarioResult) => {
         results.push(result)
       },
       page,

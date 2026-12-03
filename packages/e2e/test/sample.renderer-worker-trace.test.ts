@@ -4,6 +4,13 @@ import { join } from 'node:path'
 import { runFixture } from '../src/_runFixture.ts'
 import { root } from '../src/root.ts'
 
+interface TraceEntry {
+  readonly event?: string
+  readonly kind: string
+  readonly payload?: string
+  readonly sequence: number
+}
+
 const traceDirectory = join(
   root,
   'packages',
@@ -29,18 +36,16 @@ test.each([
   expect(trace.entries.length).toBeGreaterThan(0)
   const command = expect.objectContaining({ method: expect.any(String) })
   expect(trace.entries).toEqual(expect.arrayContaining([command]))
-  const timeline = trace.timeline.entries
-  expect(timeline.some((entry: any) => entry.kind === 'input' && entry.event === 'click')).toBe(true)
-  expect(timeline.some((entry: any) => entry.kind === 'dom-mutation')).toBe(true)
+  const timeline: readonly TraceEntry[] = trace.timeline.entries
+  expect(timeline.some((entry) => entry.kind === 'input' && entry.event === 'click')).toBe(true)
+  expect(timeline.some((entry) => entry.kind === 'dom-mutation')).toBe(true)
   expect(
-    timeline.some(
-      (entry: any) => entry.kind === 'rpc-received' && entry.payload.includes('TestFrameWork.performAction'),
-    ),
+    timeline.some((entry) => entry.kind === 'rpc-received' && entry.payload?.includes('TestFrameWork.performAction')),
   ).toBe(true)
-  expect(
-    timeline.some((entry: any) => entry.kind === 'rpc-received' && entry.payload.includes('Viewlet.setPatches')),
-  ).toBe(true)
-  const sequences = timeline.map((entry: any) => entry.sequence)
+  expect(timeline.some((entry) => entry.kind === 'rpc-received' && entry.payload?.includes('Viewlet.setPatches'))).toBe(
+    true,
+  )
+  const sequences = timeline.map((entry) => entry.sequence)
   expect(sequences).toEqual(sequences.toSorted((a: number, b: number) => a - b))
   expect(new Set(sequences).size).toBe(sequences.length)
 })

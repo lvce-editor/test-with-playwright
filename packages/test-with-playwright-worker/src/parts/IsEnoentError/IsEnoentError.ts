@@ -1,8 +1,8 @@
 import * as ErrorCodes from '../ErrorCodes/ErrorCodes.ts'
 
 /**
- * @param {any} error
- */
-export const isEnoentError = (error: any): boolean => {
-  return Boolean(error && error.code === ErrorCodes.ENOENT)
+@param {unknown} error
+*/
+export const isEnoentError = (error: unknown): boolean => {
+  return !!error && typeof error === 'object' && 'code' in error && error.code === ErrorCodes.ENOENT
 }

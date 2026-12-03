@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import type { SvgScreenshotOptions } from '../SvgScreenshotOptions/SvgScreenshotOptions.ts'
+import type { FinalResult, TestResult } from '../TestResult/TestResult.ts'
 import * as RendererWorkerTrace from '../RendererWorkerTrace/RendererWorkerTrace.ts'
 import * as RunTest from '../RunTest/RunTest.ts'
 import * as TestState from '../TestState/TestState.ts'
@@ -23,9 +24,8 @@ const getResultCounts = (status: number): { failed: number; passed: number; skip
 }
 
 /**
- *
- * @param {{testSrc:string, tests:string[], filter?: string, headless:boolean, page: import('@playwright/test').Page, port:number, timeout:number, onResult:any, onFinalResult:any}} param0
- */
+@param {{testSrc:string, tests:string[], filter?: string, headless:boolean, page: import('@playwright/test').Page, port:number, timeout:number, onResult:any, onFinalResult:any}} param0
+*/
 export const runTests = async ({
   browser = 'chromium',
   createPage,
@@ -41,7 +41,7 @@ export const runTests = async ({
   tests,
   testSrc,
   timeout,
-  traceFocus,
+  traceFocus = false,
   updateSvgScreenshots = false,
 }: {
   readonly browser?: string
@@ -56,8 +56,8 @@ export const runTests = async ({
   readonly port: number
   readonly rendererWorkerTraceDirectory?: string
   readonly timeout: number
-  readonly onResult: (result: any) => Promise<void>
-  readonly onFinalResult: (result: any) => Promise<void>
+  readonly onResult: (result: TestResult) => Promise<void>
+  readonly onFinalResult: (result: FinalResult) => Promise<void>
   readonly traceFocus?: boolean
   readonly svgScreenshotOptions?: SvgScreenshotOptions
 }): Promise<void> => {
@@ -79,7 +79,7 @@ export const runTests = async ({
         test,
         testSrc,
         timeout,
-        traceFocus: traceFocus ?? false,
+        traceFocus,
         traceRendererWorker: rendererWorkerTraceDirectory !== undefined,
         updateSvgScreenshots,
         ...(svgScreenshotOptions && { svgScreenshotOptions }),
@@ -92,7 +92,6 @@ export const runTests = async ({
         })
       }
       await onResult(result)
-      // @ts-ignore
       const resultCounts = getResultCounts(result.status)
       failed += resultCounts.failed
       passed += resultCounts.passed

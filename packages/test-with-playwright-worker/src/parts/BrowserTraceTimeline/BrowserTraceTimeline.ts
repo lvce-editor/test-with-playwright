@@ -1,8 +1,9 @@
 // This function is serialized by Playwright and must not close over module bindings.
 export const install = (): void => {
+  const BrowserWorker = document.defaultView!.Worker
   const limit = 5000
   const payloadLimit = 8192
-  const entries: any[] = []
+  const entries: { readonly kind: string; readonly sequence: number; readonly timestamp: number }[] = []
   let sequence = 0
   const channels = new WeakMap<object, number>()
   let nextChannel = 0
@@ -56,8 +57,8 @@ export const install = (): void => {
     return channel
   }
   class EventHooks {
-    addEventListener(this: EventTarget, ...args: any[]): unknown {
-      if (args[0] === 'message' && (this instanceof MessagePort || this instanceof Worker)) observe(this)
+    addEventListener(this: EventTarget, ...args: unknown[]): unknown {
+      if (args[0] === 'message' && (this instanceof MessagePort || this instanceof BrowserWorker)) observe(this)
       return Reflect.apply(originalAdd, this, args)
     }
   }
@@ -65,12 +66,12 @@ export const install = (): void => {
     ...Object.getOwnPropertyDescriptor(EventTarget.prototype, 'addEventListener'),
     value: Object.getOwnPropertyDescriptor(EventHooks.prototype, 'addEventListener')!.value,
   })
-  for (const prototype of [MessagePort.prototype, Worker.prototype]) {
+  for (const prototype of [MessagePort.prototype, BrowserWorker.prototype]) {
     const postDescriptor = Object.getOwnPropertyDescriptor(prototype, 'postMessage')!
     const descriptor = Object.getOwnPropertyDescriptor(prototype, 'onmessage')!
     const originalSet = Object.getOwnPropertyDescriptor(descriptor, 'set')!.value
     class PortHooks {
-      postMessage(this: EventTarget, ...args: any[]): unknown {
+      postMessage(this: EventTarget, ...args: unknown[]): unknown {
         const channel = observe(this)
         const data = serialize(args[0])
         const result = Reflect.apply(postDescriptor.value, this, args)

@@ -53,7 +53,7 @@ export const startWorkerJavascriptCoverage = async (
   const timers = new Map<string, NodeJS.Timeout>()
   const pendingCommands = new Map<
     number,
-    { reject: (error: Error) => void; resolve: (value: any) => void; sessionId: string }
+    { reject: (error: Error) => void; resolve: (value: unknown) => void; sessionId: string }
   >()
   let commandId = 0
   let collectionError: Error | undefined
@@ -69,7 +69,7 @@ export const startWorkerJavascriptCoverage = async (
   const getCollectionError = (): Error | undefined => collectionError
 
   const onReceivedMessage = ({ message }: { readonly message: string }): void => {
-    const response = JSON.parse(message) as { error?: { message: string }; id?: number; result?: any }
+    const response = JSON.parse(message) as { error?: { message: string }; id?: number; result?: unknown }
     if (response.id === undefined) {
       return
     }
@@ -85,9 +85,9 @@ export const startWorkerJavascriptCoverage = async (
     }
   }
 
-  const sendToTarget = (sessionId: string, method: string, params: object = {}): Promise<any> => {
+  const sendToTarget = (sessionId: string, method: string, params: object = {}): Promise<unknown> => {
     const id = ++commandId
-    const command = new Promise<any>((resolve, reject) => {
+    const command = new Promise<unknown>((resolve, reject) => {
       pendingCommands.set(id, { reject, resolve, sessionId })
     })
     void session
@@ -151,10 +151,12 @@ export const startWorkerJavascriptCoverage = async (
     }
     sessions.delete(sessionId)
     const timer = timers.get(sessionId)
-    if (timer) {
-      clearInterval(timer)
-      timers.delete(sessionId)
+    if (!timer) {
+      return
     }
+
+    clearInterval(timer)
+    timers.delete(sessionId)
   }
 
   session.on('Target.attachedToTarget', onAttached)
@@ -225,7 +227,7 @@ export const startWorkerJavascriptCoverage = async (
 }
 
 const readTargetCoverage = async (
-  sendToTarget: (sessionId: string, method: string, params?: object) => Promise<any>,
+  sendToTarget: (sessionId: string, method: string, params?: object) => Promise<unknown>,
   sessionId: string,
   entries: Map<string, JavascriptCoverageEntry>,
 ): Promise<void> => {
@@ -241,7 +243,9 @@ const readTargetCoverage = async (
       if (!script.url) {
         continue
       }
-      const { scriptSource } = await sendToTarget(sessionId, 'Debugger.getScriptSource', { scriptId: script.scriptId })
+      const { scriptSource } = (await sendToTarget(sessionId, 'Debugger.getScriptSource', {
+        scriptId: script.scriptId,
+      })) as { readonly scriptSource: string }
       const key = `${sessionId}:${script.scriptId}`
       const previous = entries.get(key)
       const functions = script.functions.map((fn, index) => {

@@ -6,7 +6,7 @@ interface TestStateResult {
   readonly status: number
 }
 
-export const getTestState = (testOverlayState: string, text: string): TestStateResult => {
+export const getTestState = (testOverlayState: string | null, text: string): TestStateResult => {
   switch (testOverlayState) {
     case TestOverlayState.Fail:
       return {

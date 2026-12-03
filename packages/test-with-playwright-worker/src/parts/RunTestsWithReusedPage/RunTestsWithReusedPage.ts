@@ -1,17 +1,10 @@
 import type { Page } from '@playwright/test'
+import type { FinalResult, TestResult } from '../TestResult/TestResult.ts'
 import * as PageMessages from '../PageMessages/PageMessages.ts'
 import * as RendererWorkerTrace from '../RendererWorkerTrace/RendererWorkerTrace.ts'
 import * as ScreenshotMatcher from '../ScreenshotMatcher/ScreenshotMatcher.ts'
 import * as TestServerHost from '../TestServerHost/TestServerHost.ts'
 import * as TestState from '../TestState/TestState.ts'
-
-interface TestResult {
-  readonly end: number
-  readonly error: string
-  readonly name: string
-  readonly start: number
-  readonly status: number
-}
 
 const testResultsSelector = '.TestResults'
 
@@ -152,7 +145,7 @@ export const runTestsWithReusedPage = async ({
   rendererWorkerTraceDirectory,
   testPath,
   timeout,
-  traceFocus,
+  traceFocus = false,
   updateSvgScreenshots = false,
 }: {
   readonly testPath: string
@@ -160,8 +153,8 @@ export const runTestsWithReusedPage = async ({
   readonly browser?: string
   readonly filter?: string
   readonly failOnConsoleMessages?: boolean
-  readonly onFinalResult: (result: any) => Promise<void>
-  readonly onResult: (result: any) => Promise<void>
+  readonly onFinalResult: (result: FinalResult) => Promise<void>
+  readonly onResult: (result: TestResult) => Promise<void>
   readonly page: Page
   readonly port: number
   readonly rendererWorkerTraceDirectory?: string
@@ -173,7 +166,7 @@ export const runTestsWithReusedPage = async ({
   let results: readonly TestResult[]
   try {
     await ScreenshotMatcher.install(page, testPath, updateSvgScreenshots)
-    const url = getAllTestsUrl(port, filter, traceFocus ?? false, rendererWorkerTraceDirectory !== undefined)
+    const url = getAllTestsUrl(port, filter, traceFocus, rendererWorkerTraceDirectory !== undefined)
     await page.goto(url, {
       timeout,
       waitUntil: browser === 'webkit' ? 'commit' : 'domcontentloaded',

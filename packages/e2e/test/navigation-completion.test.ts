@@ -1,6 +1,7 @@
 import { expect, test } from '@jest/globals'
 import { chromium, firefox, webkit, type Response } from '@playwright/test'
 import { setTimeout as delay } from 'node:timers/promises'
+import type { ScenarioResult } from '../src/fixture-types.d.ts'
 
 const source = new URL('../../test-with-playwright-worker/src/parts/RunTests/RunTests.ts', import.meta.url)
 const { runTests } = await import(source.href)
@@ -25,12 +26,12 @@ test.each(['pass', 'fail'])('navigation waits for scenario completion and preser
         contentType: 'text/html',
       })
     })
-    const results: any[] = []
+    const results: ScenarioResult[] = []
     await runTests({
       browser: browserName,
       headless: true,
       onFinalResult: async () => {},
-      onResult: async (result: any) => {
+      onResult: async (result: ScenarioResult) => {
         results.push(result)
       },
       page,
@@ -46,7 +47,9 @@ test.each(['pass', 'fail'])('navigation waits for scenario completion and preser
         status: state === 'fail' ? TestState.Fail : TestState.Pass,
       }),
     ])
-    expect(await page.evaluate(() => (globalThis as any).domReady)).toBe(browserName !== 'webkit')
+    expect(await page.evaluate(() => (globalThis as unknown as { domReady: boolean }).domReady)).toBe(
+      browserName !== 'webkit',
+    )
   } finally {
     await browser.close()
   }
@@ -80,7 +83,7 @@ test('completion wait reports a timeout when the renderer stops responding', asy
       await delay(100)
       return response
     }
-    const results: any[] = []
+    const results: ScenarioResult[] = []
     const enforceDeadline = async (): Promise<never> => {
       await delay(8000, undefined, { signal: deadline.signal })
       throw new Error('Completion wait ignored its timeout')
@@ -90,7 +93,7 @@ test('completion wait reports a timeout when the renderer stops responding', asy
         browser: browserName,
         headless: true,
         onFinalResult: async () => {},
-        onResult: async (result: any) => {
+        onResult: async (result: ScenarioResult) => {
           results.push(result)
         },
         page,

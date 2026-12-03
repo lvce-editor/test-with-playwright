@@ -57,7 +57,7 @@ const removeUnusedFonts = (svg: SVGSVGElement): void => {
   for (const style of svg.querySelectorAll('style')) {
     const fontFaces = Array.from((style.textContent || '').matchAll(fontFaceRegex), (match) => match[0])
     const usedFontFaces = fontFaces.filter((fontFace) => {
-      const match = fontFace.match(fontFamilyRegex)
+      const match = fontFamilyRegex.exec(fontFace)
       const family = match?.[1] || match?.[2] || match?.[3] || ''
       return usedFonts.has(normalizeFontFamily(family))
     })

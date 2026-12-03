@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test'
+import type { ElectronLaunch } from '../StartElectron/StartElectron.ts'
 import type { SvgScreenshotOptions } from '../SvgScreenshotOptions/SvgScreenshotOptions.ts'
+import type { FinalResult, TestResult } from '../TestResult/TestResult.ts'
 import * as RunElectronTest from '../RunElectronTest/RunElectronTest.ts'
 import * as TestState from '../TestState/TestState.ts'
 
@@ -28,11 +30,11 @@ export const runElectronTests = async ({
   testSrc,
   timeout,
 }: {
-  readonly electronApp: any
+  readonly electronApp: ElectronLaunch['electronApp']
   readonly filter?: string
   readonly failOnConsoleMessages: boolean
-  readonly onFinalResult: (result: any) => Promise<void>
-  readonly onResult: (result: any) => Promise<void>
+  readonly onFinalResult: (result: FinalResult) => Promise<void>
+  readonly onResult: (result: TestResult) => Promise<void>
   readonly page: Page
   readonly tests: readonly string[]
   readonly testSrc: string

@@ -1,2 +1,12 @@
-// Fixture APIs are injected into the browser and do not currently have shared TypeScript declarations.
-type FixtureContext = Record<string, any>
+import type { TestApi } from '@lvce-editor/test-worker'
+
+declare global {
+  type FixtureContext = TestApi
+}
+
+export interface ScenarioResult {
+  readonly end: number
+  readonly error: string | null
+  readonly start: number
+  readonly status: number
+}

@@ -31,14 +31,13 @@ const findApp = async (directory: string): Promise<string | undefined> => {
   const entries = await readdir(directory, { withFileTypes: true })
   for (const entry of entries) {
     const absolutePath = join(directory, entry.name)
-    if (entry.isDirectory() && isMacosExecutable(entry.name)) {
+    if (!entry.isDirectory()) continue
+    if (isMacosExecutable(entry.name)) {
       return absolutePath
     }
-    if (entry.isDirectory()) {
-      const nestedResult = await findApp(absolutePath)
-      if (nestedResult) {
-        return nestedResult
-      }
+    const nestedResult = await findApp(absolutePath)
+    if (nestedResult) {
+      return nestedResult
     }
   }
   return undefined

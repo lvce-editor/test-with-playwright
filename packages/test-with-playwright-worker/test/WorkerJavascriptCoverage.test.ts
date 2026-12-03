@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { expect, jest, test } from '@jest/globals'
 import { EventEmitter } from 'node:events'
 import * as WorkerJavascriptCoverage from '../src/parts/WorkerJavascriptCoverage/WorkerJavascriptCoverage.ts'
@@ -19,7 +20,7 @@ class MockCDPSession extends EventEmitter {
 
   rejectOuterMessage: unknown = new Error('mock protocol failure')
 
-  coverageResult: any[] = [
+  coverageResult: unknown[] = [
     {
       functions: [
         { functionName: 'about', isBlockCoverage: true, ranges: [{ count: 1, endOffset: 5, startOffset: 0 }] },
@@ -46,9 +47,12 @@ class MockCDPSession extends EventEmitter {
     })
   }
 
-  async send(method: string, params: object = {}): Promise<any> {
+  async send(
+    method: string,
+    params: { readonly message?: string; readonly sessionId?: string } = {},
+  ): Promise<unknown> {
     if (method === 'Target.sendMessageToTarget') {
-      const { id, method: targetMethod, params: targetParams } = JSON.parse((params as any).message)
+      const { id, method: targetMethod, params: targetParams } = JSON.parse(params.message!)
       if (this.rejectOuterMethod === targetMethod) {
         throw this.rejectOuterMessage
       }
@@ -68,7 +72,7 @@ class MockCDPSession extends EventEmitter {
       const reply = (): void => {
         this.emit('Target.receivedMessageFromTarget', {
           message: JSON.stringify(result.error ? { error: result.error, id } : { id, result }),
-          sessionId: (params as any).sessionId,
+          sessionId: params.sessionId,
         })
         this.completedReplies.add(targetMethod)
         this.emit('Mock.reply', targetMethod)
@@ -90,15 +94,16 @@ class MockCDPSession extends EventEmitter {
   async detach(): Promise<void> {}
 }
 
-const createPage = (session: MockCDPSession): any => ({
-  context: (): { newCDPSession: () => Promise<MockCDPSession> } => ({
-    newCDPSession: async (): Promise<MockCDPSession> => session,
-  }),
-})
+const createPage = (session: MockCDPSession): Page =>
+  ({
+    context: (): { newCDPSession: () => Promise<MockCDPSession> } => ({
+      newCDPSession: async (): Promise<MockCDPSession> => session,
+    }),
+  }) as unknown as Page
 
-const attachWorker = async (session: MockCDPSession, sessionId = 'worker-1'): Promise<void> => {
+const attachWorker = async (session: MockCDPSession): Promise<void> => {
   session.emit('Target.attachedToTarget', {
-    sessionId,
+    sessionId: 'worker-1',
     targetInfo: { type: 'worker', url: 'http://localhost/aboutWorkerMain.js' },
   })
   for (let attempt = 0; attempt < 100; attempt++) {
