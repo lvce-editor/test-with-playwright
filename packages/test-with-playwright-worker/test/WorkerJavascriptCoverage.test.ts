@@ -6,8 +6,6 @@ import * as WorkerJavascriptCoverage from '../src/parts/WorkerJavascriptCoverage
 class MockCDPSession extends EventEmitter {
   readonly calls: { method: string; params: object }[] = []
 
-  sourceReplyDelay = 0
-
   readonly completedReplies = new Set<string>()
 
   withheldMethod = ''
@@ -77,11 +75,7 @@ class MockCDPSession extends EventEmitter {
         this.completedReplies.add(targetMethod)
         this.emit('Mock.reply', targetMethod)
       }
-      if (targetMethod === 'Debugger.getScriptSource' && this.sourceReplyDelay) {
-        setTimeout(reply, this.sourceReplyDelay)
-      } else {
-        setImmediate(reply)
-      }
+      setImmediate(reply)
       return {}
     }
     this.calls.push({ method, params })
@@ -106,17 +100,7 @@ const attachWorker = async (session: MockCDPSession): Promise<void> => {
     sessionId: 'worker-1',
     targetInfo: { type: 'worker', url: 'http://localhost/aboutWorkerMain.js' },
   })
-  for (let attempt = 0; attempt < 100; attempt++) {
-    const resumed = session.calls.some(({ method, params }) => {
-      return method === 'Runtime.runIfWaitingForDebugger' && JSON.stringify(params) === JSON.stringify({})
-    })
-    if (resumed) {
-      await new Promise<void>((resolve) => setTimeout(resolve, 10))
-      return
-    }
-    await new Promise<void>((resolve) => setImmediate(resolve))
-  }
-  throw new Error('worker attachment did not finish')
+  await session.waitForReply('Runtime.runIfWaitingForDebugger')
 }
 
 test('starts coverage before resuming the matching worker and collects its script', async (): Promise<void> => {
@@ -241,13 +225,11 @@ test('handles protocol replies without an id or for an unknown command', async (
 
 test('ignores detached workers during final collection', async (): Promise<void> => {
   const session = new MockCDPSession()
-  session.sourceReplyDelay = 30
   const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
     createPage(session),
     'aboutWorkerMain.js',
   )
   await attachWorker(session)
-  // Detach only after the first snapshot is collected, even under a slow CDP reply.
   await session.waitForReply('Debugger.getScriptSource')
   session.emit('Target.detachedFromTarget', { sessionId: 'worker-1' })
   await expect(coverage.stop()).resolves.toHaveLength(1)
@@ -262,6 +244,7 @@ test('ignores a worker that closes during a coverage snapshot', async (): Promis
     'aboutWorkerMain.js',
   )
   await attachWorker(session)
+  await session.waitForReply('Profiler.takePreciseCoverage')
   session.errorMethod = ''
   await expect(coverage.stop()).resolves.toHaveLength(1)
 })
@@ -297,23 +280,30 @@ test('reports a coverage snapshot failure during final collection', async (): Pr
     'aboutWorkerMain.js',
   )
   await attachWorker(session)
-  await new Promise<void>((resolve) => setTimeout(resolve, 10))
+  await session.waitForReply('Debugger.getScriptSource')
   session.errorMethod = 'Profiler.takePreciseCoverage'
   await expect(coverage.stop()).rejects.toThrow('mock protocol failure')
 })
 
 test('records periodic snapshot errors and stops polling detached workers', async (): Promise<void> => {
-  const session = new MockCDPSession()
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
-  await attachWorker(session)
-  await new Promise<void>((resolve) => setTimeout(resolve, 10))
-  session.errorMethod = 'Profiler.takePreciseCoverage'
-  await new Promise<void>((resolve) => setTimeout(resolve, 60))
-  session.emit('Target.detachedFromTarget', { sessionId: 'worker-1' })
-  await expect(coverage.stop()).rejects.toThrow('mock protocol failure')
+  jest.useFakeTimers({ doNotFake: ['setImmediate'] })
+  try {
+    const session = new MockCDPSession()
+    const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
+      createPage(session),
+      'aboutWorkerMain.js',
+    )
+    await attachWorker(session)
+    await session.waitForReply('Debugger.getScriptSource')
+    session.errorMethod = 'Profiler.takePreciseCoverage'
+    session.completedReplies.delete('Profiler.takePreciseCoverage')
+    await jest.advanceTimersByTimeAsync(50)
+    await session.waitForReply('Profiler.takePreciseCoverage')
+    session.emit('Target.detachedFromTarget', { sessionId: 'worker-1' })
+    await expect(coverage.stop()).rejects.toThrow('mock protocol failure')
+  } finally {
+    jest.useRealTimers()
+  }
 })
 
 test('clears periodic collection timers when coverage stops', async (): Promise<void> => {
@@ -323,7 +313,6 @@ test('clears periodic collection timers when coverage stops', async (): Promise<
     'aboutWorkerMain.js',
   )
   await attachWorker(session)
-  await new Promise<void>((resolve) => setTimeout(resolve, 10))
   await expect(coverage.stop()).resolves.toHaveLength(1)
 })
 
@@ -349,6 +338,7 @@ test('settles an outstanding coverage command when its worker detaches without a
     'aboutWorkerMain.js',
   )
   await attachWorker(session)
+  await session.waitForReply('Debugger.getScriptSource')
   session.withheldMethod = 'Profiler.takePreciseCoverage'
   const stopped = coverage.stop()
   await new Promise<void>((resolve) => setImmediate(resolve))
