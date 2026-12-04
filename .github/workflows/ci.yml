@@ -17,8 +17,7 @@ jobs:
         include:
           - check: ubuntu-24.04
             runner: ubuntu-24.04
-          # Branch protection requires the existing macOS check name.
-          - check: macos-14
+          - check: macos-15
             runner: macos-15
           - check: windows-2025
             runner: windows-2025
