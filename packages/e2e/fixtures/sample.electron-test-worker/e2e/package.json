@@ -1,0 +1,8 @@
+{
+  "name": "sample.electron-test-worker-e2e",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "e2e": "node ../../../../../packages/test-with-playwright/bin/test-with-playwright.js --only-extension=../extension --test-path=. --runtime=electron --electron-test-runner=test-worker --electron-cache-dir=../../../../../.test-with-playwright/electron"
+  }
+}

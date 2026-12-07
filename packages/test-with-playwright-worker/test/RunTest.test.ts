@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, jest, test } from '@jest/globals'
-import { getUrlFromTestFile, navigateToTest, runTest } from '../src/parts/RunTest/RunTest.ts'
+import { getTestUrl, getUrlFromTestFile, navigateToTest, runTest } from '../src/parts/RunTest/RunTest.ts'
 import * as TestState from '../src/parts/TestState/TestState.ts'
 
 type Listener = (value: unknown) => void
@@ -365,4 +365,27 @@ test('WebKit commit still fails when the completion overlay cannot be read', asy
   })
 
   expect(result).toMatchObject({ error: 'completion overlay unavailable', status: TestState.Fail })
+})
+
+test('getTestUrl resolves test pages against an Electron application origin', () => {
+  expect(getTestUrl('sample.hello-world.ts', 'lvce://-/', false, false)).toBe('lvce://-/tests/sample.hello-world.html')
+  expect(getTestUrl('sample.hello-world.ts', 'lvce-oss://-/', true, false)).toBe(
+    'lvce-oss://-/tests/sample.hello-world.html?traceFocus=true',
+  )
+})
+
+test('runTest fails fast when an application does not serve test pages', async () => {
+  const page = createPage()
+  page.goto.mockImplementation(async () => ({ ok: () => false, status: () => 404 }) as never)
+  const result = await runTest({
+    baseUrl: 'lvce://-/',
+    page: page as unknown as Page,
+    test: 'sample.hello-world.ts',
+    testSrc: '/tmp/e2e/src',
+    timeout: 30_000,
+  })
+  expect(result.status).toBe(TestState.Fail)
+  expect(result.error).toBe(
+    '[test-with-playwright] lvce://-/tests/sample.hello-world.html returned status 404; the application does not serve test pages',
+  )
 })

@@ -333,3 +333,28 @@ test('defaults to no extension when none is configured', () => {
   const options = GetOptions.getOptions({ argv: [], env: {} })
   expect(options.onlyExtension).toBe('')
 })
+
+test('getOptions defaults to the playwright electron test runner', () => {
+  const options = GetOptions.getOptions({ argv: ['--electron'], env: {} })
+  expect(options.electronTestRunner).toBe('playwright')
+})
+
+test('getOptions reads the electron test runner from config and cli args', () => {
+  expect(
+    GetOptions.getOptions({ argv: [], config: { electronTestRunner: 'test-worker', runtime: 'electron' }, env: {} })
+      .electronTestRunner,
+  ).toBe('test-worker')
+  expect(
+    GetOptions.getOptions({
+      argv: ['--electron-test-runner=playwright'],
+      config: { electronTestRunner: 'test-worker', runtime: 'electron' },
+      env: {},
+    }).electronTestRunner,
+  ).toBe('playwright')
+})
+
+test('getOptions rejects unknown electron test runners', () => {
+  expect(() => GetOptions.getOptions({ argv: ['--electron-test-runner=node'], env: {} })).toThrow(
+    '[test-with-playwright] unsupported electron test runner: node',
+  )
+})

@@ -7,6 +7,7 @@ import * as GetElectronLaunchOptions from '../GetElectronLaunchOptions/GetElectr
 import * as GetElectronProcessArgs from '../GetElectronProcessArgs/GetElectronProcessArgs.ts'
 
 const electronLaunchTimeout = 120_000
+const defaultElectronCloseTimeout = 10_000
 
 interface ElectronRuntimeOptions {
   readonly args: readonly string[]
@@ -17,6 +18,9 @@ interface ElectronRuntimeOptions {
 
 interface ElectronApp {
   readonly close: () => Promise<void>
+  readonly evaluate: (
+    pageFunction: (electron: { readonly app: { exit: (code: number) => void } }) => void,
+  ) => Promise<void>
   readonly firstWindow: (options: { readonly timeout: number }) => Promise<Page>
   readonly process: () => ChildProcess
 }
@@ -26,27 +30,71 @@ export interface ElectronLaunch extends AsyncDisposable {
   readonly page: Page
 }
 
+const waitForClose = async (closing: Promise<void>, timeout: number): Promise<boolean> => {
+  let timer: NodeJS.Timeout | undefined
+  const timedOut = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(false)
+    }, timeout)
+  })
+  const closed = (async (): Promise<boolean> => {
+    await closing
+    return true
+  })()
+  try {
+    return await Promise.race([closed, timedOut])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+const closeElectronApp = async (electronApp: ElectronApp, timeout: number): Promise<void> => {
+  const closing = (async (): Promise<void> => {
+    try {
+      await electronApp.close()
+    } catch {
+      // ignore close errors during cleanup
+    }
+  })()
+  if (await waitForClose(closing, timeout)) {
+    return
+  }
+  // The app can keep its window open, for example to confirm unsaved editor changes.
+  try {
+    await electronApp.evaluate(({ app }) => {
+      app.exit(0)
+    })
+  } catch {
+    // the connection closes when the app exits
+  }
+  if (await waitForClose(closing, timeout)) {
+    return
+  }
+  electronApp.process().kill('SIGKILL')
+  await waitForClose(closing, timeout)
+}
+
 const closeElectron = async ({
+  closeTimeout,
   electronApp,
   userDataDir,
 }: {
+  readonly closeTimeout: number
   readonly electronApp: ElectronApp
   readonly userDataDir: string
 }): Promise<void> => {
-  try {
-    await electronApp.close()
-  } catch {
-    // ignore close errors during cleanup
-  }
+  await closeElectronApp(electronApp, closeTimeout)
   await rm(userDataDir, { force: true, recursive: true })
 }
 
 const createElectronLaunch = ({
+  closeTimeout,
   electronApp,
   page,
   signal,
   userDataDir,
 }: {
+  readonly closeTimeout: number
   readonly electronApp: ElectronApp
   readonly page: Page
   readonly signal: AbortSignal
@@ -60,7 +108,7 @@ const createElectronLaunch = ({
     signal.removeEventListener('abort', handleAbort)
     process.off('SIGINT', handleSigint)
     process.off('SIGTERM', handleSigterm)
-    disposal = closeElectron({ electronApp, userDataDir })
+    disposal = closeElectron({ closeTimeout, electronApp, userDataDir })
     return disposal
   }
   const handleAbort = (): void => {
@@ -92,9 +140,12 @@ const createElectronLaunch = ({
 }
 
 export const startElectron = async ({
+  closeTimeout = defaultElectronCloseTimeout,
   runtimeOptions,
   signal,
 }: {
+  // Time to wait for each shutdown step before forcing the app to exit.
+  readonly closeTimeout?: number
   readonly runtimeOptions: ElectronRuntimeOptions
   readonly signal: AbortSignal
 }): Promise<ElectronLaunch> => {
@@ -114,10 +165,10 @@ export const startElectron = async ({
     signal.throwIfAborted()
     const page = await electronApp.firstWindow({ timeout: electronLaunchTimeout })
     signal.throwIfAborted()
-    return createElectronLaunch({ electronApp, page, signal, userDataDir })
+    return createElectronLaunch({ closeTimeout, electronApp, page, signal, userDataDir })
   } catch (error) {
     if (electronApp) {
-      await closeElectron({ electronApp, userDataDir })
+      await closeElectron({ closeTimeout, electronApp, userDataDir })
     } else {
       await rm(userDataDir, { force: true, recursive: true })
     }

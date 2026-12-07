@@ -8,6 +8,7 @@ export interface E2eConfig {
   electronCacheDir?: string
   electronEnv?: string[]
   electronPath?: string
+  electronTestRunner?: 'playwright' | 'test-worker'
   electronVersion?: string
   failOnConsoleMessages?: boolean
   filter?: string

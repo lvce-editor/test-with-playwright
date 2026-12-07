@@ -27,6 +27,7 @@ const getResultCounts = (status: number): { failed: number; passed: number; skip
 @param {{testSrc:string, tests:string[], filter?: string, headless:boolean, page: import('@playwright/test').Page, port:number, timeout:number, onResult:any, onFinalResult:any}} param0
 */
 export const runTests = async ({
+  baseUrl,
   browser = 'chromium',
   createPage,
   failOnConsoleMessages,
@@ -44,6 +45,7 @@ export const runTests = async ({
   traceFocus = false,
   updateSvgScreenshots = false,
 }: {
+  readonly baseUrl?: string
   readonly browser?: string
   readonly createPage?: () => Promise<TestPage>
   readonly updateSvgScreenshots?: boolean
@@ -53,7 +55,7 @@ export const runTests = async ({
   readonly failOnConsoleMessages: boolean
   readonly headless: boolean
   readonly page: Page
-  readonly port: number
+  readonly port?: number
   readonly rendererWorkerTraceDirectory?: string
   readonly timeout: number
   readonly onResult: (result: TestResult) => Promise<void>
@@ -72,10 +74,11 @@ export const runTests = async ({
     const currentPage = testPage?.page ?? page
     try {
       const result = await RunTest.runTest({
+        ...(baseUrl !== undefined && { baseUrl }),
         browser,
         failOnConsoleMessages,
         page: currentPage,
-        port,
+        ...(port !== undefined && { port }),
         test,
         testSrc,
         timeout,

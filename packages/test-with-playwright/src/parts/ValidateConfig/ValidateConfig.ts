@@ -10,6 +10,7 @@ const optionTypes = {
   electronCacheDir: 'string',
   electronEnv: 'array',
   electronPath: 'string',
+  electronTestRunner: 'string',
   electronVersion: 'string',
   failOnConsoleMessages: 'boolean',
   filter: 'string',

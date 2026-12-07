@@ -23,6 +23,8 @@ Options:
   --update-screenshots      Create or update expected locator screenshots (PNG or SVG)
   --update-svg-screenshots  Alias for --update-screenshots
   --electron-path=<path>    Path to an existing Electron app executable
+  --electron-test-runner=<runner>
+                            Electron test runner: playwright (default) or test-worker
   --electron-version=<ver>  Override the inferred Lvce release version
   --electron-cache-dir=<p>  Directory for downloaded Electron apps
   --electron-arg=<arg>      Extra Electron app argument, repeatable
