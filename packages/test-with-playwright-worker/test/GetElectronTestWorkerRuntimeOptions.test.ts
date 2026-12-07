@@ -35,5 +35,5 @@ test('keeps a configured extension path when no extension is under test', () => 
     runtimeOptions: { ...runtimeOptions, env: { ONLY_EXTENSION: '/configured' } },
     testPath: '/project/e2e',
   })
-  expect(result.env).toEqual({ ONLY_EXTENSION: '/configured', TEST_PATH: '/project/e2e' })
+  expect(result.env).toEqual({ ONLY_EXTENSION: '/configured', TEST_PATH: resolve('/project/e2e') })
 })
