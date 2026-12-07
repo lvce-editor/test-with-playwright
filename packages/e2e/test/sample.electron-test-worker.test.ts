@@ -13,7 +13,10 @@ const getElectronArgs = (): readonly string[] => {
   if (electronPath) {
     return [`--electron-path=${electronPath}`]
   }
-  return [`--electron-version=${electronVersion}`, `--electron-cache-dir=${join(root, '.test-with-playwright', 'electron')}`]
+  return [
+    `--electron-version=${electronVersion}`,
+    `--electron-cache-dir=${join(root, '.test-with-playwright', 'electron')}`,
+  ]
 }
 
 if (process.env['TEST_WITH_PLAYWRIGHT_ELECTRON'] === '1') {
