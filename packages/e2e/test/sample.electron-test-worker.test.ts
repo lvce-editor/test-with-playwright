@@ -6,7 +6,7 @@ import { root } from '../src/root.ts'
 const resultRegex = /1 test passed, 1 test skipped in \d+(\.\d+)?ms/
 
 // First Lvce release whose Electron app serves `/tests/<name>.html`.
-const electronVersion = 'LVCE_VERSION_PLACEHOLDER'
+const electronVersion = 'v0.129.3'
 
 const getElectronArgs = (): readonly string[] => {
   const electronPath = process.env['TEST_WITH_PLAYWRIGHT_ELECTRON_PATH']
