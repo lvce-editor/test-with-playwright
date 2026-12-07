@@ -14,15 +14,15 @@ import * as TestState from '../TestState/TestState.ts'
 @param {number} port
 @param {boolean} traceFocus
 */
-export const getUrlFromTestFile = (
+export const getTestUrl = (
   absolutePath: string,
-  port: number,
+  baseUrl: string,
   traceFocus: boolean,
   traceRendererWorker: boolean,
 ): string => {
   const baseName = basename(absolutePath)
   const htmlFileName = baseName.slice(0, -'.js'.length) + '.html'
-  const url = new URL(`http://${TestServerHost.testServerHost}:${port}/tests/${htmlFileName}`)
+  const url = new URL(`/tests/${htmlFileName}`, baseUrl)
   if (traceFocus) {
     url.searchParams.set('traceFocus', 'true')
   }
@@ -32,13 +32,40 @@ export const getUrlFromTestFile = (
   return url.href
 }
 
+export const getUrlFromTestFile = (
+  absolutePath: string,
+  port: number,
+  traceFocus: boolean,
+  traceRendererWorker: boolean,
+): string => {
+  return getTestUrl(absolutePath, `http://${TestServerHost.testServerHost}:${port}/`, traceFocus, traceRendererWorker)
+}
+
+const getPort = (port: number | undefined): number => {
+  if (port === undefined) {
+    throw new Error('[test-with-playwright] expected a test server port or base url')
+  }
+  return port
+}
+
 export const navigateToTest = async (page: Page, url: string, browser?: string): Promise<void> => {
   await page.goto(url, {
     waitUntil: browser === 'webkit' ? 'commit' : 'domcontentloaded',
   })
 }
 
+// Electron apps without test page support answer with 404 instead of loading the workbench.
+const navigateToApplicationTest = async (page: Page, url: string): Promise<void> => {
+  const response = await page.goto(url, { waitUntil: 'domcontentloaded' })
+  if (response && !response.ok()) {
+    throw new Error(
+      `[test-with-playwright] ${url} returned status ${response.status()}; the application does not serve test pages`,
+    )
+  }
+}
+
 export const runTest = async ({
+  baseUrl,
   browser,
   failOnConsoleMessages,
   page,
@@ -52,11 +79,13 @@ export const runTest = async ({
   updateSvgScreenshots = false,
 }: {
   readonly updateSvgScreenshots?: boolean
+  // Application origin serving `/tests/<name>.html`; defaults to the local test server.
+  readonly baseUrl?: string
   readonly browser?: string
   readonly test: string
   readonly page: Page
   readonly testSrc: string
-  readonly port: number
+  readonly port?: number
   readonly timeout: number
   readonly traceFocus?: boolean
   readonly traceRendererWorker?: boolean
@@ -68,8 +97,11 @@ export const runTest = async ({
   let result: TestResult
   try {
     await ScreenshotMatcher.install(page, dirname(testSrc), updateSvgScreenshots)
-    const url = getUrlFromTestFile(test, port, traceFocus, traceRendererWorker)
-    await navigateToTest(page, url, browser)
+    const url =
+      baseUrl === undefined
+        ? getUrlFromTestFile(test, getPort(port), traceFocus, traceRendererWorker)
+        : getTestUrl(test, baseUrl, traceFocus, traceRendererWorker)
+    await (baseUrl === undefined ? navigateToTest(page, url, browser) : navigateToApplicationTest(page, url))
     const testOverlay = page.locator('#TestOverlay')
     await testOverlay.waitFor({
       state: 'visible',

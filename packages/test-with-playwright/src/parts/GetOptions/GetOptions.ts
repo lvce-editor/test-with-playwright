@@ -7,6 +7,10 @@ const browsers = ['chromium', 'firefox', 'webkit'] as const
 type Browser = (typeof browsers)[number]
 type Runtime = 'browser' | 'electron'
 
+const electronTestRunners = ['playwright', 'test-worker'] as const
+
+type ElectronTestRunner = (typeof electronTestRunners)[number]
+
 interface Options {
   browser: Browser
   coverage: boolean
@@ -17,6 +21,7 @@ interface Options {
   electronCacheDir?: string
   electronEnv?: string[]
   electronPath?: string
+  electronTestRunner: ElectronTestRunner
   electronVersion?: string
   failOnConsoleMessages: boolean
   filter?: string
@@ -42,6 +47,7 @@ const reusePageDefaultTimeout = 600_000
 const defaultOptions: Options = {
   browser: 'chromium',
   coverage: false,
+  electronTestRunner: 'playwright',
   failOnConsoleMessages: false,
   headless: false,
   help: false,
@@ -66,6 +72,10 @@ const isBrowser = (value: string): value is Browser => {
 
 const isRuntime = (value: string): value is Runtime => {
   return value === 'browser' || value === 'electron'
+}
+
+const isElectronTestRunner = (value: string): value is ElectronTestRunner => {
+  return electronTestRunners.includes(value as ElectronTestRunner)
 }
 
 const validateRendererWorkerTrace = (traceRendererWorker: boolean | undefined, runtime: Runtime): void => {
@@ -117,6 +127,9 @@ export const getOptions = ({ argv, config = {}, env }: Readonly<GetOptionsParams
   if (mergedOptions.runtime !== undefined && !isRuntime(mergedOptions.runtime)) {
     throw new Error(`[test-with-playwright] unsupported runtime: ${mergedOptions.runtime}`)
   }
+  if (mergedOptions.electronTestRunner !== undefined && !isElectronTestRunner(mergedOptions.electronTestRunner)) {
+    throw new Error(`[test-with-playwright] unsupported electron test runner: ${mergedOptions.electronTestRunner}`)
+  }
   const browser = mergedOptions.browser ?? defaultOptions.browser
   const runtime = mergedOptions.runtime ?? defaultOptions.runtime
   validateCoverageOptions(mergedOptions, browser, runtime)
@@ -136,6 +149,7 @@ export const getOptions = ({ argv, config = {}, env }: Readonly<GetOptionsParams
     ...defaultOptions,
     ...mergedOptions,
     browser,
+    electronTestRunner: mergedOptions.electronTestRunner ?? defaultOptions.electronTestRunner,
     reusePage,
     runtime,
     timeout,

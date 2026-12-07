@@ -18,6 +18,16 @@
 }
 ```
 
+To run the same test-worker scenarios as the browser runtime inside the Lvce Electron app, select the `test-worker` Electron test runner:
+
+```json
+{
+  "scripts": {
+    "e2e:electron": "node ./node_modules/@lvce-editor/test-with-playwright/bin/test-with-playwright.js --electron --electron-test-runner=test-worker --only-extension=. --test-path=./e2e"
+  }
+}
+```
+
 ```js
 test('sample.hello-world', async () => {
   const sideBar = Locator('.SideBar')
@@ -46,7 +56,7 @@ export default defineConfig({
 
 The runner searches the current directory and its parents, using the nearest `e2e.config.js`. Paths in the config resolve relative to that file. CLI and environment paths remain relative to the working directory. Without a config file, existing CLI usage works as before.
 
-All test options below are supported with camelCase names (`onlyExtension`, `testPath`, `traceRendererWorker`, etc.). Use `runtime: 'electron'` for `--electron`, and string arrays for `electronArgs` and `electronEnv`. `help` is CLI-only. The `E2eConfig` type is also exported for JSDoc or TypeScript annotations.
+All test options below are supported with camelCase names (`onlyExtension`, `testPath`, `traceRendererWorker`, etc.). Use `runtime: 'electron'` for `--electron`, `electronTestRunner: 'test-worker'` for `--electron-test-runner=test-worker`, and string arrays for `electronArgs` and `electronEnv`. `help` is CLI-only. The `E2eConfig` type is also exported for JSDoc or TypeScript annotations.
 
 Use `link` to pass one or more extension directories to the browser server. Link paths resolve relative to `e2e.config.js`, and each path is forwarded as an individual `--link` argument, so paths containing spaces are supported.
 
@@ -85,6 +95,7 @@ Precedence, from lowest to highest: built-in defaults, config, environment varia
 - `--svg-screenshot-selector`: capture only the first matching element, such as `.Explorer`; defaults to the application body
 - `--update-svg-screenshots`: create or update locator fixtures and SVG screenshots in `--svg-screenshot-dir`
 - `--electron-path`: path to an existing Electron app executable
+- `--electron-test-runner`: `playwright` (default) runs Node test modules with `page` and `electronApp`; `test-worker` runs the browser test-worker scenarios inside the app
 - `--electron-version`: Lvce release version override; by default Electron uses the installed `@lvce-editor/server` version
 - `--electron-cache-dir`: directory for downloaded Electron apps, defaults to `.test-with-playwright/electron`
 - `--electron-arg`: extra Electron app argument, can be provided multiple times
@@ -97,6 +108,8 @@ Precedence, from lowest to highest: built-in defaults, config, environment varia
 - `coverageTarget` pauses a matching dedicated worker before its script runs, then writes source-mapped Istanbul reports under `coverage/worker` and applies `coverageThreshold` to line coverage. `coverageInclude` can restrict both the report and threshold to source-map paths for one project. Missing worker coverage fails the run. Firefox and WebKit still run normally; they print a notice and skip worker collection and its threshold because their worker debugging protocols are not supported.
 - `--reuse-page` is browser-only. It loads `/tests/_all.html` once and reads JSON results from a hidden `.TestResults` element.
 - `electron` downloads or reuses the matching Lvce Electron app, launches it with Playwright and a temporary user data directory, and runs each test module against the first window.
+- With `--electron-test-runner=test-worker`, the app receives `TEST_PATH` and `ONLY_EXTENSION`, and each scenario opens `/tests/<name>.html` in the first window, exactly like a fresh browser page. The test-worker API, skips, filters, console-message failures and screenshots work as in the browser. This requires an Lvce release whose Electron app serves test pages (`@lvce-editor/main-process` 6.64.0 or newer); with older apps each test fails immediately because the app does not serve test pages. `--reuse-page` and renderer-worker traces remain browser-only. Native Electron UI, such as the About dialog, is not part of the DOM and cannot be asserted with locators.
+- Electron shutdown waits up to 10 seconds for the app to close, then forces it to exit. This prevents a confirmation for unsaved editors from keeping the run alive.
 - Chromium uses a fresh temporary disk-backed profile for each run. This avoids a Chromium 153 crash when reading OPFS filesystem handles from in-memory IndexedDB. Playwright removes the profile when the context closes, and teardown awaits that cleanup.
 - Electron isolates `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME` and `XDG_STATE_HOME` beneath its temporary profile, overriding inherited values and `--electron-env` for these paths. The actual home directory is preserved. Profiles are removed after shutdown, including failed or cancelled launches.
 - `--electron-path` skips downloading and is useful for custom local builds.

@@ -10,6 +10,7 @@ interface ParsedCliArgs {
   electronCacheDir?: string
   electronEnv?: string[]
   electronPath?: string
+  electronTestRunner?: string
   electronVersion?: string
   failOnConsoleMessages?: boolean
   filter?: string
@@ -137,6 +138,7 @@ export const parseCliArgs = (argv: string[]): ParsedCliArgs => {
   if (parsed['electron-path']) {
     result.electronPath = String(parsed['electron-path'])
   }
+  setOptionalString(result, 'electronTestRunner', parsed['electron-test-runner'])
   if (parsed['electron-version']) {
     result.electronVersion = String(parsed['electron-version'])
   }

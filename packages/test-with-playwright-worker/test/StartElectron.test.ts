@@ -101,3 +101,67 @@ test('disposal awaits cleanup already started by cancellation', async () => {
   expect(close).toHaveBeenCalledTimes(1)
   await expect(access(state.profile)).rejects.toThrow()
 })
+
+test('forces the app to exit when closing is blocked', async () => {
+  const controller = new AbortController()
+  const closing = Promise.withResolvers<void>()
+  const close = jest.fn(() => closing.promise)
+  const evaluate = jest.fn(async (): Promise<void> => {
+    closing.resolve()
+  })
+  const kill = jest.fn()
+  launch.mockImplementation(async (options): Promise<ElectronApplication> => {
+    const userDataArg = options?.args?.find((arg) => arg.startsWith('--user-data-dir='))
+    if (userDataArg) {
+      profiles.push(userDataArg.slice('--user-data-dir='.length))
+    }
+    return {
+      close,
+      evaluate,
+      firstWindow: async (): Promise<object> => ({}),
+      process: () => ({ kill }),
+    } as unknown as ElectronApplication
+  })
+  const app = await startElectron({
+    closeTimeout: 1,
+    runtimeOptions: { args: [], env: {}, executablePath: '/app/lvce', type: 'electron' },
+    signal: controller.signal,
+  })
+  await app[Symbol.asyncDispose]()
+  expect(close).toHaveBeenCalledTimes(1)
+  expect(evaluate).toHaveBeenCalledTimes(1)
+  expect(kill).not.toHaveBeenCalled()
+  await expect(access(profiles[0] ?? '')).rejects.toThrow()
+})
+
+test('kills the app when it does not exit', async () => {
+  const controller = new AbortController()
+  const closing = Promise.withResolvers<void>()
+  const close = jest.fn(() => closing.promise)
+  const evaluate = jest.fn(async (): Promise<void> => {
+    throw new Error('connection closed')
+  })
+  const kill = jest.fn((_signal: string) => {
+    closing.resolve()
+  })
+  launch.mockImplementation(async (options): Promise<ElectronApplication> => {
+    const userDataArg = options?.args?.find((arg) => arg.startsWith('--user-data-dir='))
+    if (userDataArg) {
+      profiles.push(userDataArg.slice('--user-data-dir='.length))
+    }
+    return {
+      close,
+      evaluate,
+      firstWindow: async (): Promise<object> => ({}),
+      process: () => ({ kill }),
+    } as unknown as ElectronApplication
+  })
+  const app = await startElectron({
+    closeTimeout: 1,
+    runtimeOptions: { args: [], env: {}, executablePath: '/app/lvce', type: 'electron' },
+    signal: controller.signal,
+  })
+  await app[Symbol.asyncDispose]()
+  expect(kill).toHaveBeenCalledWith('SIGKILL')
+  await expect(access(profiles[0] ?? '')).rejects.toThrow()
+})

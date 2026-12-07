@@ -105,3 +105,10 @@ test('parseCliArgs supports screenshot update alias including explicit disable',
   expect(ParseCliArgs.parseCliArgs(['--update-screenshots'])).toEqual({ updateSvgScreenshots: true })
   expect(ParseCliArgs.parseCliArgs(['--no-update-screenshots'])).toEqual({ updateSvgScreenshots: false })
 })
+
+test('parseCliArgs parses the electron test runner', () => {
+  expect(ParseCliArgs.parseCliArgs(['--electron', '--electron-test-runner=test-worker'])).toMatchObject({
+    electronTestRunner: 'test-worker',
+    runtime: 'electron',
+  })
+})

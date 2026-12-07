@@ -42,8 +42,20 @@ test('getRuntimeOptions returns electron runtime with path override', async () =
       EMPTY: '',
     },
     executablePath: resolve('/workspace/e2e/Lvce'),
+    testRunner: 'playwright',
     type: 'electron',
   })
+})
+
+test('getRuntimeOptions selects the electron test-worker runner', async () => {
+  const result = await GetRuntimeOptions.getRuntimeOptions({
+    cwd: '/workspace/e2e',
+    electronPath: './Lvce',
+    electronTestRunner: 'test-worker',
+    runtime: 'electron',
+  })
+
+  expect(result).toMatchObject({ testRunner: 'test-worker', type: 'electron' })
 })
 
 test('getRuntimeOptions requires an installed server when no version or path is provided', async () => {

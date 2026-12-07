@@ -8,6 +8,7 @@ interface GetRuntimeOptionsOptions {
   readonly electronCacheDir?: string
   readonly electronEnv?: readonly string[]
   readonly electronPath?: string
+  readonly electronTestRunner?: 'playwright' | 'test-worker'
   readonly electronVersion?: string
   readonly link?: readonly string[]
   readonly runtime?: string
@@ -24,6 +25,7 @@ interface ElectronRuntimeOptions {
   readonly args: readonly string[]
   readonly env: Record<string, string>
   readonly executablePath: string
+  readonly testRunner: 'playwright' | 'test-worker'
   readonly type: 'electron'
 }
 
@@ -73,6 +75,7 @@ export const getRuntimeOptions = async ({
   electronCacheDir,
   electronEnv,
   electronPath,
+  electronTestRunner = 'playwright',
   electronVersion,
   link,
   runtime,
@@ -101,6 +104,7 @@ export const getRuntimeOptions = async ({
     args: electronArgs || [],
     env: parseElectronEnv(electronEnv),
     executablePath,
+    testRunner: electronTestRunner,
     type: 'electron',
   }
 }

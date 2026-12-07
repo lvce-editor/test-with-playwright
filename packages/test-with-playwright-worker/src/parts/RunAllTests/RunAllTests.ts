@@ -5,6 +5,8 @@ import type { FinalResult, TestResult } from '../TestResult/TestResult.ts'
 import * as Assert from '../Assert/Assert.ts'
 import * as BrowserTraceTimeline from '../BrowserTraceTimeline/BrowserTraceTimeline.ts'
 import * as CliCommandType from '../CliCommandType/CliCommandType.ts'
+import * as GetElectronTestBaseUrl from '../GetElectronTestBaseUrl/GetElectronTestBaseUrl.ts'
+import * as GetElectronTestWorkerRuntimeOptions from '../GetElectronTestWorkerRuntimeOptions/GetElectronTestWorkerRuntimeOptions.ts'
 import * as GetTests from '../GetTests/GetTests.ts'
 import * as RendererWorkerTrace from '../RendererWorkerTrace/RendererWorkerTrace.ts'
 import { Cli } from '../RpcId/RpcId.ts'
@@ -43,7 +45,105 @@ export interface ElectronRuntimeOptions {
   readonly args: readonly string[]
   readonly env: Record<string, string>
   readonly executablePath: string
+  // `playwright` runs Node test modules; `test-worker` runs the browser test pages inside the app.
+  readonly testRunner?: 'playwright' | 'test-worker'
   readonly type: 'electron'
+}
+
+const runElectronRuntime = async ({
+  coverage,
+  coverageInclude,
+  coverageTarget,
+  coverageThreshold,
+  cwd,
+  extensionPath,
+  failOnConsoleMessages,
+  filter,
+  headless,
+  onFinalResult,
+  onResult,
+  runtimeOptions,
+  signal,
+  svgScreenshotOptions,
+  testPath,
+  testSrc,
+  timeout,
+  updateSvgScreenshots,
+}: {
+  readonly coverage: boolean
+  readonly coverageInclude: string | undefined
+  readonly coverageTarget: string | undefined
+  readonly coverageThreshold: number | undefined
+  readonly cwd: string
+  readonly extensionPath: string
+  readonly failOnConsoleMessages: boolean
+  readonly filter: string | undefined
+  readonly headless: boolean
+  readonly onFinalResult: (result: FinalResult) => Promise<void>
+  readonly onResult: (result: TestResult) => Promise<void>
+  readonly runtimeOptions: ElectronRuntimeOptions
+  readonly signal: AbortSignal
+  readonly svgScreenshotOptions: SvgScreenshotOptions | undefined
+  readonly testPath: string
+  readonly testSrc: string
+  readonly timeout: number
+  readonly updateSvgScreenshots: boolean
+}): Promise<void> => {
+  const tests = await GetTests.getTests(testSrc)
+  const useTestWorker = runtimeOptions.testRunner === 'test-worker'
+  await using electron = await StartElectron.startElectron({
+    runtimeOptions: useTestWorker
+      ? GetElectronTestWorkerRuntimeOptions.getElectronTestWorkerRuntimeOptions({
+          cwd,
+          extensionPath,
+          runtimeOptions,
+          testPath,
+        })
+      : runtimeOptions,
+    signal,
+  })
+  const filterOption = filter === undefined ? undefined : { filter }
+  await RunWithJavascriptCoverage.runWithJavascriptCoverage({
+    coverage,
+    ...(coverageTarget !== undefined && { coverageTarget }),
+    ...(coverageInclude !== undefined && { coverageInclude }),
+    ...(coverageThreshold !== undefined && { coverageThreshold }),
+    cwd,
+    page: electron.page,
+    run: async () => {
+      if (useTestWorker) {
+        // Navigating before the initial workbench finishes loading closes the window.
+        await electron.page.waitForLoadState('load')
+        await RunTests.runTests({
+          ...filterOption,
+          baseUrl: GetElectronTestBaseUrl.getElectronTestBaseUrl(electron.page.url()),
+          failOnConsoleMessages,
+          headless,
+          onFinalResult,
+          onResult,
+          page: electron.page,
+          tests,
+          testSrc,
+          timeout,
+          updateSvgScreenshots,
+          ...(svgScreenshotOptions && { svgScreenshotOptions }),
+        })
+        return
+      }
+      await RunElectronTests.runElectronTests({
+        ...filterOption,
+        electronApp: electron.electronApp,
+        failOnConsoleMessages,
+        onFinalResult,
+        onResult,
+        page: electron.page,
+        tests,
+        testSrc,
+        timeout,
+        ...(svgScreenshotOptions && { svgScreenshotOptions }),
+      })
+    },
+  })
 }
 
 /**
@@ -109,37 +209,30 @@ export const runAllTests = async (
   const onFinalResult = async (finalResult: FinalResult): Promise<void> => {
     await rpc.invoke(CliCommandType.HandleFinalResult, finalResult)
   }
-  const filterOption = filter === undefined ? undefined : { filter }
   if (runtimeOptions.type === 'electron') {
-    const tests = await GetTests.getTests(testSrc)
-    await using electron = await StartElectron.startElectron({
+    await runElectronRuntime({
+      coverage,
+      coverageInclude,
+      coverageTarget,
+      coverageThreshold,
+      cwd,
+      extensionPath,
+      failOnConsoleMessages,
+      filter,
+      headless,
+      onFinalResult,
+      onResult,
       runtimeOptions,
       signal,
-    })
-    await RunWithJavascriptCoverage.runWithJavascriptCoverage({
-      coverage,
-      ...(coverageTarget !== undefined && { coverageTarget }),
-      ...(coverageInclude !== undefined && { coverageInclude }),
-      ...(coverageThreshold !== undefined && { coverageThreshold }),
-      cwd,
-      page: electron.page,
-      run: async () => {
-        await RunElectronTests.runElectronTests({
-          ...filterOption,
-          electronApp: electron.electronApp,
-          failOnConsoleMessages,
-          onFinalResult,
-          onResult,
-          page: electron.page,
-          tests,
-          testSrc,
-          timeout,
-          ...(svgScreenshotOptions && { svgScreenshotOptions }),
-        })
-      },
+      svgScreenshotOptions,
+      testPath,
+      testSrc,
+      timeout,
+      updateSvgScreenshots,
     })
     return
   }
+  const filterOption = filter === undefined ? undefined : { filter }
   const { child, dispose, page, port } = await SetupTests.setupTests({
     browser,
     headless,
