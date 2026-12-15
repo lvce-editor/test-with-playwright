@@ -47,6 +47,25 @@ test('getRuntimeOptions returns electron runtime with path override', async () =
   })
 })
 
+test('getRuntimeOptions passes configured links to the electron app', async () => {
+  const result = await GetRuntimeOptions.getRuntimeOptions({
+    cwd: '/workspace/e2e',
+    electronArgs: ['--disable-gpu'],
+    electronPath: './Lvce',
+    link: ['/workspace/workers-view/.tmp/dist', '../linked extension'],
+    runtime: 'electron',
+  })
+
+  expect(result).toMatchObject({
+    args: [
+      `--link=${resolve('/workspace/workers-view/.tmp/dist')}`,
+      `--link=${resolve('/workspace/linked extension')}`,
+      '--disable-gpu',
+    ],
+    type: 'electron',
+  })
+})
+
 test('getRuntimeOptions selects the electron test-worker runner', async () => {
   const result = await GetRuntimeOptions.getRuntimeOptions({
     cwd: '/workspace/e2e',
