@@ -4,7 +4,8 @@ import { dirname, join, parse, resolve } from 'node:path'
 
 const serverPackageName = '@lvce-editor/server'
 
-const normalizeVersion = (version: string): string => {
+// Release tags and asset names use a `v` prefix, unlike package versions.
+export const normalizeVersion = (version: string): string => {
   return version.startsWith('v') ? version : `v${version}`
 }
 

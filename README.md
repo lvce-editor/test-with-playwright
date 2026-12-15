@@ -58,7 +58,19 @@ The runner searches the current directory and its parents, using the nearest `e2
 
 All test options below are supported with camelCase names (`onlyExtension`, `testPath`, `traceRendererWorker`, etc.). Use `runtime: 'electron'` for `--electron`, `electronTestRunner: 'test-worker'` for `--electron-test-runner=test-worker`, and string arrays for `electronArgs` and `electronEnv`. `help` is CLI-only. The `E2eConfig` type is also exported for JSDoc or TypeScript annotations.
 
-Use `link` to pass one or more extension directories to the browser server. Link paths resolve relative to `e2e.config.js`, and each path is forwarded as an individual `--link` argument, so paths containing spaces are supported.
+Use `link` to pass one or more extension directories to the browser server or Electron app. Link paths resolve relative to `e2e.config.js`, and each path is forwarded as an individual `--link` argument, so paths containing spaces are supported.
+
+A linked directory can also be a worker package build, such as `@lvce-editor/workers-view` with its `package.json` `main` entry. The application then loads that worker instead of its bundled version. With `--electron`, this runs a downloaded Lvce release against the local build, without building the application from source. Packaged apps require `@lvce-editor/main-process` 6.67.0 or newer for linked worker builds:
+
+```js
+import { defineConfig } from '@lvce-editor/test-with-playwright'
+
+export default defineConfig({
+  link: ['../../.tmp/dist'],
+  runtime: 'electron',
+  testPath: './electron',
+})
+```
 
 Precedence, from lowest to highest: built-in defaults, config, environment variables, explicit CLI arguments. CLI arrays replace configured arrays. Use `--no-headless` (or `--headless=false`) to override `headless: true`; the same applies to other boolean test options.
 
@@ -96,7 +108,7 @@ Precedence, from lowest to highest: built-in defaults, config, environment varia
 - `--update-svg-screenshots`: create or update locator fixtures and SVG screenshots in `--svg-screenshot-dir`
 - `--electron-path`: path to an existing Electron app executable
 - `--electron-test-runner`: `playwright` (default) runs Node test modules with `page` and `electronApp`; `test-worker` runs the browser test-worker scenarios inside the app
-- `--electron-version`: Lvce release version override; by default Electron uses the installed `@lvce-editor/server` version
+- `--electron-version`: Lvce release version override, with or without the `v` prefix; by default Electron uses the installed `@lvce-editor/server` version
 - `--electron-cache-dir`: directory for downloaded Electron apps, defaults to `.test-with-playwright/electron`
 - `--electron-arg`: extra Electron app argument, can be provided multiple times
 - `--electron-env`: Electron environment variable in `NAME=value` form, can be provided multiple times

@@ -52,3 +52,8 @@ test('getElectronVersion reports how to override a missing server version', asyn
     ),
   )
 })
+
+test('normalizeVersion adds the release tag prefix', () => {
+  expect(GetElectronVersion.normalizeVersion('0.129.19')).toBe('v0.129.19')
+  expect(GetElectronVersion.normalizeVersion('v0.129.19')).toBe('v0.129.19')
+})

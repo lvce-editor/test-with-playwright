@@ -47,6 +47,35 @@ const parseElectronEnv = (electronEnv: readonly string[] | undefined): Record<st
   return env
 }
 
+// The app loads linked extensions and worker builds, such as a local workers-view
+// build, instead of their bundled versions.
+const getElectronLinkArgs = (cwd: string, link: readonly string[] | undefined): readonly string[] => {
+  return link?.map((path) => `--link=${resolve(cwd, path)}`) || []
+}
+
+const getElectronAppVersion = async ({
+  cwd,
+  electronPath,
+  electronVersion,
+  serverPath,
+}: {
+  readonly cwd: string
+  readonly electronPath: string | undefined
+  readonly electronVersion: string | undefined
+  readonly serverPath: string | undefined
+}): Promise<string | undefined> => {
+  if (electronVersion) {
+    return GetElectronVersion.normalizeVersion(electronVersion)
+  }
+  if (electronPath) {
+    return undefined
+  }
+  return GetElectronVersion.getElectronVersion({
+    cwd,
+    ...(serverPath && { serverPath }),
+  })
+}
+
 const getBrowserRuntimeOptions = (
   serverPath: string | undefined,
   link: readonly string[] | undefined,
@@ -88,20 +117,14 @@ export const getRuntimeOptions = async ({
     return getBrowserRuntimeOptions(serverPath, link)
   }
   const cacheDir = resolve(cwd, electronCacheDir || '.test-with-playwright/electron')
-  const version =
-    electronVersion || electronPath
-      ? electronVersion
-      : await GetElectronVersion.getElectronVersion({
-          cwd,
-          ...(serverPath && { serverPath }),
-        })
+  const version = await getElectronAppVersion({ cwd, electronPath, electronVersion, serverPath })
   const executablePath = await PrepareElectronApp.prepareElectronApp({
     cacheDir,
     ...(electronPath && { electronPath: resolve(cwd, electronPath) }),
     ...(version && { version }),
   })
   return {
-    args: electronArgs || [],
+    args: [...getElectronLinkArgs(cwd, link), ...(electronArgs || [])],
     env: parseElectronEnv(electronEnv),
     executablePath,
     testRunner: electronTestRunner,
