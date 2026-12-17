@@ -7,11 +7,7 @@ import { join } from 'node:path'
 import type { JavascriptCoverageEntry } from '../JavascriptCoverageEntry/JavascriptCoverageEntry.ts'
 import * as CreateJavascriptCoverage from '../CreateJavascriptCoverage/CreateJavascriptCoverage.ts'
 
-const executeReport = (
-  coverageMap: CoverageMap,
-  directory: string,
-  name: Parameters<typeof IstanbulReports.create>[0],
-): void => {
+const executeReport = (coverageMap: CoverageMap, directory: string, name: Parameters<typeof IstanbulReports.create>[0]): void => {
   const context = IstanbulReport.createContext({ coverageMap, dir: directory })
   IstanbulReports.create(name).execute(context)
 }

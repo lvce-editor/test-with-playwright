@@ -20,9 +20,7 @@ class MockCDPSession extends EventEmitter {
 
   coverageResult: unknown[] = [
     {
-      functions: [
-        { functionName: 'about', isBlockCoverage: true, ranges: [{ count: 1, endOffset: 5, startOffset: 0 }] },
-      ],
+      functions: [{ functionName: 'about', isBlockCoverage: true, ranges: [{ count: 1, endOffset: 5, startOffset: 0 }] }],
       scriptId: '1',
       url: 'http://localhost/aboutWorkerMain.js',
     },
@@ -45,10 +43,7 @@ class MockCDPSession extends EventEmitter {
     })
   }
 
-  async send(
-    method: string,
-    params: { readonly message?: string; readonly sessionId?: string } = {},
-  ): Promise<unknown> {
+  async send(method: string, params: { readonly message?: string; readonly sessionId?: string } = {}): Promise<unknown> {
     if (method === 'Target.sendMessageToTarget') {
       const { id, method: targetMethod, params: targetParams } = JSON.parse(params.message!)
       if (this.rejectOuterMethod === targetMethod) {
@@ -105,10 +100,7 @@ const attachWorker = async (session: MockCDPSession): Promise<void> => {
 
 test('starts coverage before resuming the matching worker and collects its script', async (): Promise<void> => {
   const session = new MockCDPSession()
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   await attachWorker(session)
 
   const entries = await coverage.stop()
@@ -122,21 +114,14 @@ test('starts coverage before resuming the matching worker and collects its scrip
   expect(methods).toContain('Profiler.takePreciseCoverage')
   expect(methods).toContain('Debugger.getScriptSource')
   expect(methods).toContain('Profiler.stopPreciseCoverage')
-  expect(methods.indexOf('Profiler.startPreciseCoverage')).toBeLessThan(
-    methods.indexOf('Runtime.runIfWaitingForDebugger'),
-  )
-  expect(entries).toMatchObject([
-    { scriptId: '1', source: 'const about = true', url: 'http://localhost/aboutWorkerMain.js' },
-  ])
+  expect(methods.indexOf('Profiler.startPreciseCoverage')).toBeLessThan(methods.indexOf('Runtime.runIfWaitingForDebugger'))
+  expect(entries).toMatchObject([{ scriptId: '1', source: 'const about = true', url: 'http://localhost/aboutWorkerMain.js' }])
   expect(entries[0].functions[0].ranges[0].count).toBeGreaterThan(1)
 })
 
 test('resumes unrelated worker targets without collecting them', async (): Promise<void> => {
   const session = new MockCDPSession()
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   session.emit('Target.attachedToTarget', {
     sessionId: 'other-worker',
     targetInfo: { type: 'worker', url: 'http://localhost/otherWorker.js' },
@@ -145,19 +130,12 @@ test('resumes unrelated worker targets without collecting them', async (): Promi
   await new Promise<void>((resolve) => setImmediate(resolve))
 
   await expect(coverage.stop()).rejects.toThrow('no JavaScript coverage was collected')
-  expect(session.calls.map(({ method }) => method)).toEqual([
-    'Target.setAutoAttach',
-    'Runtime.runIfWaitingForDebugger',
-    'Target.setAutoAttach',
-  ])
+  expect(session.calls.map(({ method }) => method)).toEqual(['Target.setAutoAttach', 'Runtime.runIfWaitingForDebugger', 'Target.setAutoAttach'])
 })
 
 test('returns the same collected entries when stopped more than once', async (): Promise<void> => {
   const session = new MockCDPSession()
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   await attachWorker(session)
   const entries = await coverage.stop()
   expect(await coverage.stop()).toEqual(entries)
@@ -165,10 +143,7 @@ test('returns the same collected entries when stopped more than once', async ():
 
 test('ignores targets which are not workers', async (): Promise<void> => {
   const session = new MockCDPSession()
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   session.emit('Target.attachedToTarget', {
     sessionId: 'page-1',
     targetInfo: { type: 'page', url: 'http://localhost/aboutWorkerMain.js' },
@@ -180,10 +155,7 @@ test('ignores targets which are not workers', async (): Promise<void> => {
 test('ignores scripts without URLs and rejects empty coverage', async (): Promise<void> => {
   const session = new MockCDPSession()
   session.coverageResult = [{ functions: [], scriptId: '1', url: '' }]
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   await attachWorker(session)
   await expect(coverage.stop()).rejects.toThrow('no JavaScript coverage was collected')
 })
@@ -191,10 +163,7 @@ test('ignores scripts without URLs and rejects empty coverage', async (): Promis
 test('reports errors while enabling the worker debugger and still resumes it', async (): Promise<void> => {
   const session = new MockCDPSession()
   session.errorMethod = 'Debugger.enable'
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   await attachWorker(session)
   await expect(coverage.stop()).rejects.toThrow('mock protocol failure')
   expect(session.calls.map(({ method }) => method)).toContain('Runtime.runIfWaitingForDebugger')
@@ -203,20 +172,14 @@ test('reports errors while enabling the worker debugger and still resumes it', a
 test('does not fail if a worker closes while coverage is being stopped', async (): Promise<void> => {
   const session = new MockCDPSession()
   session.errorMethod = 'Profiler.stopPreciseCoverage'
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   await attachWorker(session)
   await expect(coverage.stop()).resolves.toHaveLength(1)
 })
 
 test('handles protocol replies without an id or for an unknown command', async (): Promise<void> => {
   const session = new MockCDPSession()
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   session.emit('Target.receivedMessageFromTarget', { message: JSON.stringify({ result: {} }) })
   session.emit('Target.receivedMessageFromTarget', { message: JSON.stringify({ id: 999, result: {} }) })
   await attachWorker(session)
@@ -225,10 +188,7 @@ test('handles protocol replies without an id or for an unknown command', async (
 
 test('ignores detached workers during final collection', async (): Promise<void> => {
   const session = new MockCDPSession()
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   await attachWorker(session)
   await session.waitForReply('Debugger.getScriptSource')
   session.emit('Target.detachedFromTarget', { sessionId: 'worker-1' })
@@ -239,10 +199,7 @@ test('ignores a worker that closes during a coverage snapshot', async (): Promis
   const session = new MockCDPSession()
   session.errorMethod = 'Profiler.takePreciseCoverage'
   session.errorMessage = 'Target closed'
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   await attachWorker(session)
   await session.waitForReply('Profiler.takePreciseCoverage')
   session.errorMethod = ''
@@ -252,10 +209,7 @@ test('ignores a worker that closes during a coverage snapshot', async (): Promis
 test('rejects a failed outer CDP send and attempts to resume the worker', async (): Promise<void> => {
   const session = new MockCDPSession()
   session.rejectOuterMethod = 'Debugger.enable'
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   await attachWorker(session)
   await expect(coverage.stop()).rejects.toThrow('mock protocol failure')
   expect(session.calls.map(({ method }) => method)).toContain('Runtime.runIfWaitingForDebugger')
@@ -265,20 +219,14 @@ test('converts non-error CDP failures to errors', async (): Promise<void> => {
   const session = new MockCDPSession()
   session.rejectOuterMethod = 'Debugger.enable'
   session.rejectOuterMessage = 'string failure'
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   await attachWorker(session)
   await expect(coverage.stop()).rejects.toThrow('string failure')
 })
 
 test('reports a coverage snapshot failure during final collection', async (): Promise<void> => {
   const session = new MockCDPSession()
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   await attachWorker(session)
   await session.waitForReply('Debugger.getScriptSource')
   session.errorMethod = 'Profiler.takePreciseCoverage'
@@ -289,10 +237,7 @@ test('records periodic snapshot errors and stops polling detached workers', asyn
   jest.useFakeTimers({ doNotFake: ['setImmediate'] })
   try {
     const session = new MockCDPSession()
-    const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-      createPage(session),
-      'aboutWorkerMain.js',
-    )
+    const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
     await attachWorker(session)
     await session.waitForReply('Debugger.getScriptSource')
     session.errorMethod = 'Profiler.takePreciseCoverage'
@@ -308,35 +253,24 @@ test('records periodic snapshot errors and stops polling detached workers', asyn
 
 test('clears periodic collection timers when coverage stops', async (): Promise<void> => {
   const session = new MockCDPSession()
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   await attachWorker(session)
   await expect(coverage.stop()).resolves.toHaveLength(1)
 })
 
 test('keeps worker sessions attached until the final snapshot and profiler stop finish', async (): Promise<void> => {
   const session = new MockCDPSession()
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   await attachWorker(session)
   await coverage.stop()
 
   const methods = session.calls.map(({ method }) => method)
-  expect(methods.lastIndexOf('Target.setAutoAttach')).toBeGreaterThan(
-    methods.lastIndexOf('Profiler.stopPreciseCoverage'),
-  )
+  expect(methods.lastIndexOf('Target.setAutoAttach')).toBeGreaterThan(methods.lastIndexOf('Profiler.stopPreciseCoverage'))
 })
 
 test('settles an outstanding coverage command when its worker detaches without a reply', async (): Promise<void> => {
   const session = new MockCDPSession()
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   await attachWorker(session)
   await session.waitForReply('Debugger.getScriptSource')
   session.withheldMethod = 'Profiler.takePreciseCoverage'
@@ -350,10 +284,7 @@ test('settles an outstanding coverage command when its worker detaches without a
 
 test('does not start polling when worker initialization finishes after stop begins', async (): Promise<void> => {
   const session = new MockCDPSession()
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   const polling = jest.spyOn(globalThis, 'setInterval')
   try {
     session.emit('Target.attachedToTarget', {
@@ -369,10 +300,7 @@ test('does not start polling when worker initialization finishes after stop begi
 
 test('settles a detached unrelated worker resume without cancelling other worker commands', async (): Promise<void> => {
   const session = new MockCDPSession()
-  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(
-    createPage(session),
-    'aboutWorkerMain.js',
-  )
+  const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   await attachWorker(session)
   session.withheldMethod = 'Runtime.runIfWaitingForDebugger'
   session.emit('Target.attachedToTarget', {

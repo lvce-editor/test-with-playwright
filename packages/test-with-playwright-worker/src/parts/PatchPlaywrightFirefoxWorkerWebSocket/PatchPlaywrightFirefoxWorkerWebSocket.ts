@@ -44,9 +44,7 @@ const upstreamFix = `      _onWebSocketOpened(event) {
       }`
 
 const useRequestObjects = (content: string): string => {
-  return content
-    .replace('request2.headers', 'request2')
-    .replace('response2.status, response2.statusText, response2.headers', 'response2')
+  return content.replace('request2.headers', 'request2').replace('response2.status, response2.statusText, response2.headers', 'response2')
 }
 
 const beforeWithRequestObjects = useRequestObjects(before)

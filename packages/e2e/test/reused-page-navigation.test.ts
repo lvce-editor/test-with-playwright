@@ -3,9 +3,7 @@ import { chromium, firefox, webkit } from '@playwright/test'
 import type { ScenarioResult } from '../src/fixture-types.d.ts'
 
 const workerSource = new URL('../../test-with-playwright-worker/src/parts/', import.meta.url)
-const RunTestsWithReusedPage = await import(
-  new URL('RunTestsWithReusedPage/RunTestsWithReusedPage.ts', workerSource).href
-)
+const RunTestsWithReusedPage = await import(new URL('RunTestsWithReusedPage/RunTestsWithReusedPage.ts', workerSource).href)
 const TestState = await import(new URL('TestState/TestState.ts', workerSource).href)
 
 test('reused page reports results while a background request remains pending', async () => {

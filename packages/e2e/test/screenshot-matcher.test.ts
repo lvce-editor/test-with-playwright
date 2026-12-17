@@ -8,9 +8,7 @@ import type { ScenarioResult } from '../src/fixture-types.d.ts'
 // workspace, whose private modules are not part of the published runner API.
 const workerParts = new URL('../../test-with-playwright-worker/src/parts/', import.meta.url)
 const { runTest } = await import(new URL('RunTest/RunTest.ts', workerParts).href)
-const { runTestsWithReusedPage } = await import(
-  new URL('RunTestsWithReusedPage/RunTestsWithReusedPage.ts', workerParts).href
-)
+const { runTestsWithReusedPage } = await import(new URL('RunTestsWithReusedPage/RunTestsWithReusedPage.ts', workerParts).href)
 const TestState = await import(new URL('TestState/TestState.ts', workerParts).href)
 
 // Serve the renderer-side protocol in a small document so capture and filesystem
@@ -55,9 +53,7 @@ test.each([
     const execute = async (update: boolean): Promise<ScenarioResult[]> => {
       const page = await browser.newPage()
       try {
-        await page.route('**/*', (route) =>
-          route.fulfill({ body: html(reused, changed, format), contentType: 'text/html' }),
-        )
+        await page.route('**/*', (route) => route.fulfill({ body: html(reused, changed, format), contentType: 'text/html' }))
         if (!reused) {
           return [
             await runTest({

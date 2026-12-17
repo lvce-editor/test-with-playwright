@@ -76,10 +76,7 @@ const getElectronAppVersion = async ({
   })
 }
 
-const getBrowserRuntimeOptions = (
-  serverPath: string | undefined,
-  link: readonly string[] | undefined,
-): BrowserRuntimeOptions => {
+const getBrowserRuntimeOptions = (serverPath: string | undefined, link: readonly string[] | undefined): BrowserRuntimeOptions => {
   if (serverPath) {
     return {
       ...(link && link.length > 0 && { link }),
@@ -100,7 +97,7 @@ const getBrowserRuntimeOptions = (
 
 export const getRuntimeOptions = async ({
   cwd,
-  electronArgs,
+  electronArgs = [],
   electronCacheDir,
   electronEnv,
   electronPath,
@@ -124,7 +121,7 @@ export const getRuntimeOptions = async ({
     ...(version && { version }),
   })
   return {
-    args: [...getElectronLinkArgs(cwd, link), ...(electronArgs || [])],
+    args: [...getElectronLinkArgs(cwd, link), ...electronArgs],
     env: parseElectronEnv(electronEnv),
     executablePath,
     testRunner: electronTestRunner,

@@ -4,14 +4,7 @@ import { pathToFileURL } from 'node:url'
 import type { E2eConfig } from '../E2eConfig/E2eConfig.ts'
 import * as ValidateConfig from '../ValidateConfig/ValidateConfig.ts'
 
-const pathOptions = [
-  'onlyExtension',
-  'testPath',
-  'serverPath',
-  'electronPath',
-  'electronCacheDir',
-  'svgScreenshotDir',
-] as const
+const pathOptions = ['onlyExtension', 'testPath', 'serverPath', 'electronPath', 'electronCacheDir', 'svgScreenshotDir'] as const
 
 const isFile = async (path: string): Promise<boolean> => {
   try {

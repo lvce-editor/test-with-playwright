@@ -47,9 +47,7 @@ test('getElectronVersion reports how to override a missing server version', asyn
   temporaryDirectories.push(cwd)
 
   await expect(GetElectronVersion.getElectronVersion({ cwd })).rejects.toThrow(
-    new Error(
-      '[test-with-playwright] Electron version could not be inferred from @lvce-editor/server; use --electron-version or --electron-path',
-    ),
+    new Error('[test-with-playwright] Electron version could not be inferred from @lvce-editor/server; use --electron-version or --electron-path'),
   )
 })
 

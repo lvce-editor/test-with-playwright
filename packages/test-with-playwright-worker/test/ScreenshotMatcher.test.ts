@@ -11,25 +11,15 @@ afterEach(async () => {
   await Promise.all(pending.map((directory) => rm(directory, { force: true, recursive: true })))
 })
 
-test.each([
-  '../escape.svg',
-  '/tmp/a.svg',
-  'a/../../b.svg',
-  'file:///tmp/a.svg',
-  'a\\b.svg',
-  '',
-  'a.jpg',
-  'a//b.svg',
-  './a.svg',
-  'a\0.svg',
-])('rejects invalid screenshot URI %s', async (uri) => {
-  await expect(resolveFixture('/tmp/fixtures', uri)).rejects.toThrow('[SCREENSHOT_INVALID_URI]')
-})
+test.each(['../escape.svg', '/tmp/a.svg', 'a/../../b.svg', 'file:///tmp/a.svg', 'a\\b.svg', '', 'a.jpg', 'a//b.svg', './a.svg', 'a\0.svg'])(
+  'rejects invalid screenshot URI %s',
+  async (uri) => {
+    await expect(resolveFixture('/tmp/fixtures', uri)).rejects.toThrow('[SCREENSHOT_INVALID_URI]')
+  },
+)
 
 test('resolves nested fixture paths without creating them', async () => {
-  await expect(resolveFixture('/tmp/fixtures', 'about/dialog.svg')).resolves.toBe(
-    resolve('/tmp/fixtures', 'about/dialog.svg'),
-  )
+  await expect(resolveFixture('/tmp/fixtures', 'about/dialog.svg')).resolves.toBe(resolve('/tmp/fixtures', 'about/dialog.svg'))
 })
 
 test('rejects symbolic links at the root, directory and file', async () => {

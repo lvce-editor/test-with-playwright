@@ -60,13 +60,7 @@ const findMacosExecutable = async (directory: string): Promise<string | undefine
   return undefined
 }
 
-export const findElectronExecutable = async ({
-  directory,
-  platform,
-}: {
-  readonly directory: string
-  readonly platform: string
-}): Promise<string> => {
+export const findElectronExecutable = async ({ directory, platform }: { readonly directory: string; readonly platform: string }): Promise<string> => {
   if (platform === 'darwin') {
     const executable = await findMacosExecutable(directory)
     if (executable) {

@@ -195,10 +195,7 @@ test('runTestsWithReusedPage enables renderer worker tracing and requests export
     timeout: 1000,
   })
 
-  expect(page.goto).toHaveBeenCalledWith(
-    'http://127.0.0.1:1234/tests/_all.html?traceRendererWorker=true',
-    expect.anything(),
-  )
+  expect(page.goto).toHaveBeenCalledWith('http://127.0.0.1:1234/tests/_all.html?traceRendererWorker=true', expect.anything())
   expect(page.evaluate).toHaveBeenCalledTimes(1)
 })
 
@@ -302,9 +299,7 @@ test('runTestsWithReusedPage stringifies non-error navigation failures', async (
 })
 
 test('WebKit reused page waits for commit and reads completed results', async () => {
-  const page = createPage(
-    JSON.stringify([{ end: 2, error: 'scenario failed', name: 'test.js', start: 1, status: 'fail' }]),
-  )
+  const page = createPage(JSON.stringify([{ end: 2, error: 'scenario failed', name: 'test.js', start: 1, status: 'fail' }]))
   const onResult = jest.fn(async (_result: unknown): Promise<void> => {})
   const onFinalResult = jest.fn(async (_result: unknown): Promise<void> => {})
 

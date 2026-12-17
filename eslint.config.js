@@ -1,13 +1,12 @@
 import { defineConfig } from 'eslint/config'
 import * as config from '@lvce-editor/eslint-config'
-import * as tsconfig from '@lvce-editor/eslint-plugin-tsconfig'
 
 export default defineConfig([
   ...config.default,
   ...config.recommendedNode,
   ...config.recommendedActions,
   ...config.recommendedRegex,
-  ...tsconfig.default,
+  ...config.recommendedTsconfig,
   {
     rules: {
       'n/no-process-exit': 'off',

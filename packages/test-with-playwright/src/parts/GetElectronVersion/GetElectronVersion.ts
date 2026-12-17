@@ -59,22 +59,12 @@ const getPossibleServerPaths = (cwd: string, serverPath: string | undefined): re
   ]
 }
 
-export const getElectronVersion = async ({
-  cwd,
-  serverPath,
-}: {
-  readonly cwd: string
-  readonly serverPath?: string
-}): Promise<string> => {
+export const getElectronVersion = async ({ cwd, serverPath }: { readonly cwd: string; readonly serverPath?: string }): Promise<string> => {
   for (const possiblePath of getPossibleServerPaths(cwd, serverPath)) {
-    const version = possiblePath.endsWith('package.json')
-      ? await readServerVersion(possiblePath)
-      : await findServerVersionFromPath(possiblePath)
+    const version = possiblePath.endsWith('package.json') ? await readServerVersion(possiblePath) : await findServerVersionFromPath(possiblePath)
     if (version) {
       return version
     }
   }
-  throw new Error(
-    '[test-with-playwright] Electron version could not be inferred from @lvce-editor/server; use --electron-version or --electron-path',
-  )
+  throw new Error('[test-with-playwright] Electron version could not be inferred from @lvce-editor/server; use --electron-version or --electron-path')
 }

@@ -24,9 +24,7 @@ export const runWithJavascriptCoverage = async ({
     await run()
     return
   }
-  const workerCoverage = coverageTarget
-    ? await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(page, coverageTarget)
-    : undefined
+  const workerCoverage = coverageTarget ? await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(page, coverageTarget) : undefined
   let pageCoverageStarted = false
   try {
     if (coverage) {
@@ -47,12 +45,7 @@ export const runWithJavascriptCoverage = async ({
       workerEntries = await workerCoverage.stop()
     }
     if (workerEntries) {
-      await CoverageWorker.writeJavascriptCoverage(
-        workerEntries,
-        join(cwd, 'coverage', 'worker'),
-        coverageThreshold,
-        coverageInclude,
-      )
+      await CoverageWorker.writeJavascriptCoverage(workerEntries, join(cwd, 'coverage', 'worker'), coverageThreshold, coverageInclude)
     }
   }
 }

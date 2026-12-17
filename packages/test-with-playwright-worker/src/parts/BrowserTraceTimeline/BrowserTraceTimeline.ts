@@ -38,6 +38,7 @@ export const install = (): void => {
           if (ArrayBuffer.isView(item)) return `[${item.constructor.name} ${item.byteLength}]`
           return item
         }) || ''
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- truncated is set inside the JSON.stringify replacer callback, which TypeScript does not track
       return { payload: text.slice(0, payloadLimit), truncated: truncated || text.length > payloadLimit }
     } catch {
       return { payload: '[Unserializable]', truncated: true }
@@ -95,18 +96,7 @@ export const install = (): void => {
       },
     })
   }
-  for (const type of [
-    'click',
-    'input',
-    'keydown',
-    'keyup',
-    'pointerdown',
-    'pointerup',
-    'pointerover',
-    'pointerout',
-    'focusin',
-    'focusout',
-  ]) {
+  for (const type of ['click', 'input', 'keydown', 'keyup', 'pointerdown', 'pointerup', 'pointerover', 'pointerout', 'focusin', 'focusout']) {
     document.addEventListener(
       type,
       (event): void => {

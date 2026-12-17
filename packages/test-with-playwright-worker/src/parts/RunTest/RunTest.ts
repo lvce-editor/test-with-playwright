@@ -14,12 +14,7 @@ import * as TestState from '../TestState/TestState.ts'
 @param {number} port
 @param {boolean} traceFocus
 */
-export const getTestUrl = (
-  absolutePath: string,
-  baseUrl: string,
-  traceFocus: boolean,
-  traceRendererWorker: boolean,
-): string => {
+export const getTestUrl = (absolutePath: string, baseUrl: string, traceFocus: boolean, traceRendererWorker: boolean): string => {
   const baseName = basename(absolutePath)
   const htmlFileName = baseName.slice(0, -'.js'.length) + '.html'
   const url = new URL(`/tests/${htmlFileName}`, baseUrl)
@@ -32,12 +27,7 @@ export const getTestUrl = (
   return url.href
 }
 
-export const getUrlFromTestFile = (
-  absolutePath: string,
-  port: number,
-  traceFocus: boolean,
-  traceRendererWorker: boolean,
-): string => {
+export const getUrlFromTestFile = (absolutePath: string, port: number, traceFocus: boolean, traceRendererWorker: boolean): string => {
   return getTestUrl(absolutePath, `http://${TestServerHost.testServerHost}:${port}/`, traceFocus, traceRendererWorker)
 }
 
@@ -58,9 +48,7 @@ export const navigateToTest = async (page: Page, url: string, browser?: string):
 const navigateToApplicationTest = async (page: Page, url: string): Promise<void> => {
   const response = await page.goto(url, { waitUntil: 'domcontentloaded' })
   if (response && !response.ok()) {
-    throw new Error(
-      `[test-with-playwright] ${url} returned status ${response.status()}; the application does not serve test pages`,
-    )
+    throw new Error(`[test-with-playwright] ${url} returned status ${response.status()}; the application does not serve test pages`)
   }
 }
 

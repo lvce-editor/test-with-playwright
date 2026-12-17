@@ -13,10 +13,7 @@ test('console messages do not fail by default and do not leak between tests', as
 })
 
 test('failOnConsoleMessages reports warnings, errors, and uncaught page errors', async () => {
-  const result = await runFixture('sample.console-messages', [
-    '--fail-on-console-messages',
-    '--filter=console.messages',
-  ])
+  const result = await runFixture('sample.console-messages', ['--fail-on-console-messages', '--filter=console.messages'])
   const output = result.stdout + result.stderr
 
   expect(result.exitCode).toBe(1)
@@ -28,11 +25,7 @@ test('failOnConsoleMessages reports warnings, errors, and uncaught page errors',
 })
 
 test('failOnConsoleMessages reports reused-page messages without changing scenario results', async () => {
-  const result = await runFixture('sample.console-messages', [
-    '--fail-on-console-messages',
-    '--reuse-page',
-    '--filter=console.messages',
-  ])
+  const result = await runFixture('sample.console-messages', ['--fail-on-console-messages', '--reuse-page', '--filter=console.messages'])
   const output = result.stdout + result.stderr
 
   expect(result.exitCode).toBe(1)

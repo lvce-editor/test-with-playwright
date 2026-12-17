@@ -18,9 +18,7 @@ interface ElectronRuntimeOptions {
 
 interface ElectronApp {
   readonly close: () => Promise<void>
-  readonly evaluate: (
-    pageFunction: (electron: { readonly app: { exit: (code: number) => void } }) => void,
-  ) => Promise<void>
+  readonly evaluate: (pageFunction: (electron: { readonly app: { exit: (code: number) => void } }) => void) => Promise<void>
   readonly firstWindow: (options: { readonly timeout: number }) => Promise<Page>
   readonly process: () => ChildProcess
 }

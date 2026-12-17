@@ -62,9 +62,7 @@ test('compareSvgScreenshot normalizes volatile server URLs and generated mask ic
       test: 'sample.test.js',
     }),
   ).resolves.toBeUndefined()
-  await expect(readFile(join(options.directory, 'sample.test.chromium.svg'), 'utf8')).resolves.toContain(
-    'http://localhost:PORT/tests/example.html',
-  )
+  await expect(readFile(join(options.directory, 'sample.test.chromium.svg'), 'utf8')).resolves.toContain('http://localhost:PORT/tests/example.html')
 })
 
 test('compareSvgScreenshot writes actual output and rejects a changed snapshot', async () => {

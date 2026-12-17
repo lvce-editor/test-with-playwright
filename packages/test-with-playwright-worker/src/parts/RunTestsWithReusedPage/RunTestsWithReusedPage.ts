@@ -21,12 +21,7 @@ const getResultCounts = (status: number): { failed: number; passed: number; skip
   }
 }
 
-const getAllTestsUrl = (
-  port: number,
-  filter: string | undefined,
-  traceFocus: boolean,
-  traceRendererWorker: boolean,
-): string => {
+const getAllTestsUrl = (port: number, filter: string | undefined, traceFocus: boolean, traceRendererWorker: boolean): string => {
   const url = new URL(`http://${TestServerHost.testServerHost}:${port}/tests/_all.html`)
   if (traceFocus) {
     url.searchParams.set('traceFocus', 'true')

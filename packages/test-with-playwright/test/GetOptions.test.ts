@@ -42,9 +42,7 @@ test('getOptions defaults failOnConsoleMessages to false', () => {
 })
 
 test('getOptions reads failOnConsoleMessages from config and cli args', () => {
-  expect(
-    GetOptions.getOptions({ argv: [], config: { failOnConsoleMessages: true }, env: {} }).failOnConsoleMessages,
-  ).toBe(true)
+  expect(GetOptions.getOptions({ argv: [], config: { failOnConsoleMessages: true }, env: {} }).failOnConsoleMessages).toBe(true)
   expect(
     GetOptions.getOptions({
       argv: ['--no-fail-on-console-messages'],
@@ -91,9 +89,9 @@ test('getOptions skips worker coverage for non-Chromium browser runs', () => {
 })
 
 test('getOptions validates worker coverage runtime and threshold', () => {
-  expect(() =>
-    GetOptions.getOptions({ argv: [], config: { coverageTarget: 'aboutWorkerMain.js', runtime: 'electron' }, env: {} }),
-  ).toThrow('coverageTarget is only supported with the browser runtime')
+  expect(() => GetOptions.getOptions({ argv: [], config: { coverageTarget: 'aboutWorkerMain.js', runtime: 'electron' }, env: {} })).toThrow(
+    'coverageTarget is only supported with the browser runtime',
+  )
   expect(() =>
     GetOptions.getOptions({
       argv: [],
@@ -281,14 +279,7 @@ test('CLI overrides config while omitted CLI flags preserve config values', () =
 
 test('explicit false CLI flags override configured true values', () => {
   const options = GetOptions.getOptions({
-    argv: [
-      '--no-headless',
-      '--reuse-page=false',
-      '--no-coverage',
-      '--no-trace-focus',
-      '--no-trace-renderer-worker',
-      '--no-update-svg-screenshots',
-    ],
+    argv: ['--no-headless', '--reuse-page=false', '--no-coverage', '--no-trace-focus', '--no-trace-renderer-worker', '--no-update-svg-screenshots'],
     config: {
       coverage: true,
       headless: true,
@@ -340,10 +331,9 @@ test('getOptions defaults to the playwright electron test runner', () => {
 })
 
 test('getOptions reads the electron test runner from config and cli args', () => {
-  expect(
-    GetOptions.getOptions({ argv: [], config: { electronTestRunner: 'test-worker', runtime: 'electron' }, env: {} })
-      .electronTestRunner,
-  ).toBe('test-worker')
+  expect(GetOptions.getOptions({ argv: [], config: { electronTestRunner: 'test-worker', runtime: 'electron' }, env: {} }).electronTestRunner).toBe(
+    'test-worker',
+  )
   expect(
     GetOptions.getOptions({
       argv: ['--electron-test-runner=playwright'],
