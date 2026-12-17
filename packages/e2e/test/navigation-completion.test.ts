@@ -47,9 +47,7 @@ test.each(['pass', 'fail'])('navigation waits for scenario completion and preser
         status: state === 'fail' ? TestState.Fail : TestState.Pass,
       }),
     ])
-    expect(await page.evaluate(() => (globalThis as unknown as { domReady: boolean }).domReady)).toBe(
-      browserName !== 'webkit',
-    )
+    expect(await page.evaluate(() => (globalThis as unknown as { domReady: boolean }).domReady)).toBe(browserName !== 'webkit')
   } finally {
     await browser.close()
   }
@@ -104,9 +102,7 @@ test('completion wait reports a timeout when the renderer stops responding', asy
       }),
       enforceDeadline(),
     ])
-    expect(results).toEqual([
-      expect.objectContaining({ error: expect.stringContaining('Timeout 1000ms exceeded'), status: TestState.Fail }),
-    ])
+    expect(results).toEqual([expect.objectContaining({ error: expect.stringContaining('Timeout 1000ms exceeded'), status: TestState.Fail })])
     expect(results[0].end - results[0].start).toBeLessThan(5000)
   } finally {
     deadline.abort()

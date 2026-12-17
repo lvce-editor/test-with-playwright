@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import type { SvgScreenshotOptions } from '../SvgScreenshotOptions/SvgScreenshotOptions.ts'
 import * as IsEnoentError from '../IsEnoentError/IsEnoentError.ts'
 
-const browserScriptCache: { promise?: Promise<string> } = {}
+const browserScriptCache: { promise?: Promise<string> | undefined } = {}
 const fileExtensionRegex = /\.[^.]+$/
 const generatedMaskIconClassRegex = /\bMaskIconCustomView[a-z0-9]+\b/g
 const localServerUrlRegex = /http:\/\/(?:localhost|127\.0\.0\.1):\d+/g
@@ -36,10 +36,7 @@ const getBrowserScript = (): Promise<string> => {
   return browserScriptCache.promise
 }
 
-export const capture = async (
-  page: Page | Frame,
-  selector: string | JSHandle<Element> | undefined,
-): Promise<string> => {
+export const capture = async (page: Page | Frame, selector: string | JSHandle<Element> | undefined): Promise<string> => {
   const browserScript = await getBrowserScript()
   await page.evaluate(browserScript)
   return page.evaluate(async (selector) => {
@@ -111,9 +108,7 @@ export const compareSvgScreenshot = async ({
     expected = await readFile(snapshotPath, 'utf8')
   } catch (error) {
     if (IsEnoentError.isEnoentError(error)) {
-      throw new Error(
-        `[test-with-playwright] SVG screenshot is missing: ${snapshotPath}. Run with --update-svg-screenshots to create it.`,
-      )
+      throw new Error(`[test-with-playwright] SVG screenshot is missing: ${snapshotPath}. Run with --update-svg-screenshots to create it.`)
     }
     throw error
   }

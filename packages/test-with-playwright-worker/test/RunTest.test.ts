@@ -68,9 +68,7 @@ test('getUrlFromTestFile combines tracing options', () => {
 })
 
 test('getUrlFromTestFile omits tracing options when disabled', () => {
-  expect(getUrlFromTestFile('viewlet.explorer-open.js', 3000, false, false)).toBe(
-    'http://127.0.0.1:3000/tests/viewlet.explorer-open.html',
-  )
+  expect(getUrlFromTestFile('viewlet.explorer-open.js', 3000, false, false)).toBe('http://127.0.0.1:3000/tests/viewlet.explorer-open.html')
 })
 
 test.each(['example.js', 'example.ts'])('maps %s fixture modules to their HTML routes', (testFile) => {
@@ -329,27 +327,24 @@ test('runTest stringifies non-error failures', async () => {
   })
 })
 
-test.each(['chromium', 'firefox', 'webkit'])(
-  'runTest waits for %s navigation and still reports scenario failure',
-  async (browser) => {
-    const page = createPage({ state: 'fail', text: 'scenario failed' })
+test.each(['chromium', 'firefox', 'webkit'])('runTest waits for %s navigation and still reports scenario failure', async (browser) => {
+  const page = createPage({ state: 'fail', text: 'scenario failed' })
 
-    const result = await runTest({
-      browser,
-      page: page as unknown as Page,
-      port: 3000,
-      test: 'about.open.js',
-      testSrc: '/tmp/tests',
-      timeout: 1000,
-    })
+  const result = await runTest({
+    browser,
+    page: page as unknown as Page,
+    port: 3000,
+    test: 'about.open.js',
+    testSrc: '/tmp/tests',
+    timeout: 1000,
+  })
 
-    expect(page.goto).toHaveBeenCalledWith('http://127.0.0.1:3000/tests/about.open.html', {
-      waitUntil: browser === 'webkit' ? 'commit' : 'domcontentloaded',
-    })
-    expect(page.locator).toHaveBeenCalledWith('#TestOverlay')
-    expect(result).toMatchObject({ error: 'scenario failed', status: TestState.Fail })
-  },
-)
+  expect(page.goto).toHaveBeenCalledWith('http://127.0.0.1:3000/tests/about.open.html', {
+    waitUntil: browser === 'webkit' ? 'commit' : 'domcontentloaded',
+  })
+  expect(page.locator).toHaveBeenCalledWith('#TestOverlay')
+  expect(result).toMatchObject({ error: 'scenario failed', status: TestState.Fail })
+})
 
 test('WebKit commit still fails when the completion overlay cannot be read', async () => {
   const page = createPage()
@@ -369,9 +364,7 @@ test('WebKit commit still fails when the completion overlay cannot be read', asy
 
 test('getTestUrl resolves test pages against an Electron application origin', () => {
   expect(getTestUrl('sample.hello-world.ts', 'lvce://-/', false, false)).toBe('lvce://-/tests/sample.hello-world.html')
-  expect(getTestUrl('sample.hello-world.ts', 'lvce-oss://-/', true, false)).toBe(
-    'lvce-oss://-/tests/sample.hello-world.html?traceFocus=true',
-  )
+  expect(getTestUrl('sample.hello-world.ts', 'lvce-oss://-/', true, false)).toBe('lvce-oss://-/tests/sample.hello-world.html?traceFocus=true')
 })
 
 test('runTest fails fast when an application does not serve test pages', async () => {

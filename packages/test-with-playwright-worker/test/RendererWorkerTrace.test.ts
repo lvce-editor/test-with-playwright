@@ -99,22 +99,19 @@ test('exportTrace ignores pages that cannot be evaluated', async () => {
   ).resolves.toBe(false)
 })
 
-test.each([undefined, '{"version":1,"entries":[]}'])(
-  'exports the timeline even without runtime trace data: %s',
-  async (text) => {
-    const directory = await mkdtemp(join(tmpdir(), 'trace-timeline-'))
-    const timeline = { entries: [{ kind: 'rpc-received', payload: 'render', sequence: 0 }], version: 1 }
-    try {
-      const result = await RendererWorkerTrace.exportTrace({
-        directory,
-        page: createPage(text, timeline),
-        test: 'sample.js',
-      })
-      expect(result).toBe(true)
-      const output = JSON.parse(await readFile(join(directory, 'sample.json'), 'utf8'))
-      expect(output).toEqual({ entries: [], timeline, version: 1 })
-    } finally {
-      await rm(directory, { force: true, recursive: true })
-    }
-  },
-)
+test.each([undefined, '{"version":1,"entries":[]}'])('exports the timeline even without runtime trace data: %s', async (text) => {
+  const directory = await mkdtemp(join(tmpdir(), 'trace-timeline-'))
+  const timeline = { entries: [{ kind: 'rpc-received', payload: 'render', sequence: 0 }], version: 1 }
+  try {
+    const result = await RendererWorkerTrace.exportTrace({
+      directory,
+      page: createPage(text, timeline),
+      test: 'sample.js',
+    })
+    expect(result).toBe(true)
+    const output = JSON.parse(await readFile(join(directory, 'sample.json'), 'utf8'))
+    expect(output).toEqual({ entries: [], timeline, version: 1 })
+  } finally {
+    await rm(directory, { force: true, recursive: true })
+  }
+})

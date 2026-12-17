@@ -30,9 +30,7 @@ const roundTripHandle = async (): Promise<string> => {
     const database = await requestToPromise(request)
     try {
       await requestToPromise(database.transaction('handles', 'readwrite').objectStore('handles').put(folder, 'folder'))
-      const restored: FileSystemDirectoryHandle = await requestToPromise(
-        database.transaction('handles').objectStore('handles').get('folder'),
-      )
+      const restored: FileSystemDirectoryHandle = await requestToPromise(database.transaction('handles').objectStore('handles').get('folder'))
       const restoredFile = await restored.getFileHandle('inside.txt')
       const fileContent = await restoredFile.getFile()
       return await fileContent.text()

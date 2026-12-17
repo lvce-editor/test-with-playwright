@@ -37,7 +37,7 @@ test('resolveElectronAsset maps windows arm64 to installer asset', () => {
 })
 
 test('resolveElectronAsset rejects unsupported macos arch', () => {
-  expect(() =>
-    ResolveElectronAsset.resolveElectronAsset({ arch: 'x64', platform: 'darwin', version: 'v0.84.0' }),
-  ).toThrow(new Error('[test-with-playwright] unsupported electron platform: darwin/x64'))
+  expect(() => ResolveElectronAsset.resolveElectronAsset({ arch: 'x64', platform: 'darwin', version: 'v0.84.0' })).toThrow(
+    new Error('[test-with-playwright] unsupported electron platform: darwin/x64'),
+  )
 })

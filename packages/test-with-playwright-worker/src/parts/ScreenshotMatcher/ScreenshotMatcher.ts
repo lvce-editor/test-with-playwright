@@ -17,9 +17,7 @@ export const resolveFixture = async (directory: string, uri: unknown): Promise<s
     uri.includes('\0') ||
     uri.split('/').some((part) => !part || part === '.' || part === '..')
   ) {
-    throw new Error(
-      `[SCREENSHOT_INVALID_URI] Expected a relative .svg or .png path inside e2e/fixtures: ${String(uri)}`,
-    )
+    throw new Error(`[SCREENSHOT_INVALID_URI] Expected a relative .svg or .png path inside e2e/fixtures: ${String(uri)}`)
   }
   let current = resolve(directory)
   for (const part of ['', ...uri.split('/')]) {

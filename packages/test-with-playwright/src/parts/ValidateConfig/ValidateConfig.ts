@@ -38,10 +38,7 @@ export const validateConfig = (value: unknown): E2eConfig => {
       throw new TypeError(`unknown config option: ${key}`)
     }
     const expected = optionTypes[key as keyof E2eConfig]
-    const valid =
-      expected === 'array'
-        ? Array.isArray(item) && item.every((entry) => typeof entry === 'string')
-        : typeof item === expected
+    const valid = expected === 'array' ? Array.isArray(item) && item.every((entry) => typeof entry === 'string') : typeof item === expected
     if (!valid) {
       const description = expected === 'array' ? 'an array of strings' : `a ${expected}`
       throw new TypeError(`expected ${key} to be ${description}`)

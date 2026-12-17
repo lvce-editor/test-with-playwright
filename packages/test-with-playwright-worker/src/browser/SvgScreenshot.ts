@@ -113,8 +113,7 @@ const fetchDataUrl = async (url: string): Promise<string> => {
 }
 
 const inlineElementResource = async (element: Element): Promise<void> => {
-  const href =
-    element.getAttribute('href') || element.getAttribute('xlink:href') || element.getAttributeNS(xlinkNamespace, 'href')
+  const href = element.getAttribute('href') || element.getAttribute('xlink:href') || element.getAttributeNS(xlinkNamespace, 'href')
   if (href?.startsWith('http')) {
     const dataUrl = await fetchDataUrl(href)
     if (element.hasAttribute('href')) {
@@ -135,9 +134,7 @@ const inlineElementResource = async (element: Element): Promise<void> => {
 
 const inlineStyleResources = async (style: Element): Promise<void> => {
   let content = style.textContent || ''
-  const urls = Array.from(content.matchAll(externalUrlRegex), (match) => match[2]).filter((url): url is string =>
-    Boolean(url),
-  )
+  const urls = Array.from(content.matchAll(externalUrlRegex), (match) => match[2]).filter((url): url is string => Boolean(url))
   const uniqueUrls = new Set(urls)
   for (const url of uniqueUrls) {
     const dataUrl = await fetchDataUrl(url)
@@ -167,14 +164,10 @@ export const capture = async (selector?: string | Element): Promise<string> => {
   try {
     const target = typeof selector === 'string' ? document.querySelector(selector) : selector || document.body
     if (!target) {
-      throw new Error(
-        `SVG screenshot selector did not match an element: ${typeof selector === 'string' ? selector : '(detached target)'}`,
-      )
+      throw new Error(`SVG screenshot selector did not match an element: ${typeof selector === 'string' ? selector : '(detached target)'}`)
     }
     const root = document.documentElement
-    const captureArea = selector
-      ? target.getBoundingClientRect()
-      : new DOMRect(0, 0, root.clientWidth, root.clientHeight)
+    const captureArea = selector ? target.getBoundingClientRect() : new DOMRect(0, 0, root.clientWidth, root.clientHeight)
     const svgDocument = elementToSVG(target, {
       captureArea,
       keepLinks: false,

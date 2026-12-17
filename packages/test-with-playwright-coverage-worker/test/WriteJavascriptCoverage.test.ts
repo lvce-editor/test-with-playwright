@@ -36,9 +36,7 @@ test('writes the report and fails when worker line coverage misses its threshold
 test('writes included files and passes a satisfied line threshold', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'worker-coverage-'))
   try {
-    await expect(
-      WriteJavascriptCoverage.writeJavascriptCoverage([entry], directory, 100, '/tmp/'),
-    ).resolves.toBeUndefined()
+    await expect(WriteJavascriptCoverage.writeJavascriptCoverage([entry], directory, 100, '/tmp/')).resolves.toBeUndefined()
     expect(await readFile(join(directory, 'coverage-summary.json'), 'utf8')).toContain('aboutWorkerMain.js')
   } finally {
     await rm(directory, { force: true, recursive: true })
@@ -48,9 +46,9 @@ test('writes included files and passes a satisfied line threshold', async () => 
 test('fails when the source filter matches no files', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'worker-coverage-'))
   try {
-    await expect(
-      WriteJavascriptCoverage.writeJavascriptCoverage([entry], directory, undefined, '/not-in-path/'),
-    ).rejects.toThrow('worker coverage target produced no files matching /not-in-path/')
+    await expect(WriteJavascriptCoverage.writeJavascriptCoverage([entry], directory, undefined, '/not-in-path/')).rejects.toThrow(
+      'worker coverage target produced no files matching /not-in-path/',
+    )
   } finally {
     await rm(directory, { force: true, recursive: true })
   }

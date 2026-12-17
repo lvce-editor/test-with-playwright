@@ -59,8 +59,7 @@ test('timeline preserves native message ports and bounds retained events', async
         bounded,
         detached: message.buffer.byteLength === 0,
         failedPostThrows,
-        preserved:
-          data.self === data && data.bigint === 42n && data.text.length === 9000 && data.buffer.byteLength === 4,
+        preserved: data.self === data && data.bigint === 42n && data.text.length === 9000 && data.buffer.byteLength === 4,
         returnedUndefined: returned === undefined,
         snapshot,
         total,

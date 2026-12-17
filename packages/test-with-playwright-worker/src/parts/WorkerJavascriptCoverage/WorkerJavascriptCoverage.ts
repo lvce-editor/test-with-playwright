@@ -23,11 +23,7 @@ export interface WorkerJavascriptCoverage {
   stop(): Promise<readonly JavascriptCoverageEntry[]>
 }
 
-const trackPromise = (
-  promises: Set<Promise<void>>,
-  promise: Promise<void>,
-  onError: (error: unknown) => Promise<void> | void,
-): void => {
+const trackPromise = (promises: Set<Promise<void>>, promise: Promise<void>, onError: (error: unknown) => Promise<void> | void): void => {
   let trackedPromise: Promise<void> = Promise.resolve()
   trackedPromise = (async (): Promise<void> => {
     try {
@@ -41,20 +37,14 @@ const trackPromise = (
   promises.add(trackedPromise)
 }
 
-export const startWorkerJavascriptCoverage = async (
-  page: Page,
-  targetScript: string,
-): Promise<WorkerJavascriptCoverage> => {
+export const startWorkerJavascriptCoverage = async (page: Page, targetScript: string): Promise<WorkerJavascriptCoverage> => {
   const session: CDPSession = await page.context().newCDPSession(page)
   const sessions = new Set<string>()
   const tasks = new Set<Promise<void>>()
   const entries = new Map<string, JavascriptCoverageEntry>()
   const pendingEntries = new Set<Promise<void>>()
   const timers = new Map<string, NodeJS.Timeout>()
-  const pendingCommands = new Map<
-    number,
-    { reject: (error: Error) => void; resolve: (value: unknown) => void; sessionId: string }
-  >()
+  const pendingCommands = new Map<number, { reject: (error: Error) => void; resolve: (value: unknown) => void; sessionId: string }>()
   let commandId = 0
   let collectionError: Error | undefined
   let stopped = false
@@ -203,9 +193,7 @@ export const startWorkerJavascriptCoverage = async (
         }
         const result = entries.values().toArray()
         if (result.length === 0) {
-          throw new Error(
-            `[test-with-playwright] no JavaScript coverage was collected for worker target ${targetScript}`,
-          )
+          throw new Error(`[test-with-playwright] no JavaScript coverage was collected for worker target ${targetScript}`)
         }
         return result
       } finally {

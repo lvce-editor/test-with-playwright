@@ -57,11 +57,7 @@ test('getRuntimeOptions passes configured links to the electron app', async () =
   })
 
   expect(result).toMatchObject({
-    args: [
-      `--link=${resolve('/workspace/workers-view/.tmp/dist')}`,
-      `--link=${resolve('/workspace/linked extension')}`,
-      '--disable-gpu',
-    ],
+    args: [`--link=${resolve('/workspace/workers-view/.tmp/dist')}`, `--link=${resolve('/workspace/linked extension')}`, '--disable-gpu'],
     type: 'electron',
   })
 })
@@ -84,8 +80,6 @@ test('getRuntimeOptions requires an installed server when no version or path is 
       runtime: 'electron',
     }),
   ).rejects.toThrow(
-    new Error(
-      '[test-with-playwright] Electron version could not be inferred from @lvce-editor/server; use --electron-version or --electron-path',
-    ),
+    new Error('[test-with-playwright] Electron version could not be inferred from @lvce-editor/server; use --electron-version or --electron-path'),
   )
 })

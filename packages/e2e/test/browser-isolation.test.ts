@@ -4,10 +4,7 @@ import type { ScenarioResult } from '../src/fixture-types.d.ts'
 
 const runTestsSource = new URL('../../test-with-playwright-worker/src/parts/RunTests/RunTests.ts', import.meta.url)
 const { runTests } = await import(runTestsSource.href)
-const browserSource = new URL(
-  '../../test-with-playwright-worker/src/parts/StartBrowser/StartBrowser.ts',
-  import.meta.url,
-)
+const browserSource = new URL('../../test-with-playwright-worker/src/parts/StartBrowser/StartBrowser.ts', import.meta.url)
 const { startBrowser } = await import(browserSource.href)
 const stateSource = new URL('../../test-with-playwright-worker/src/parts/TestState/TestState.ts', import.meta.url)
 const TestState = await import(stateSource.href)

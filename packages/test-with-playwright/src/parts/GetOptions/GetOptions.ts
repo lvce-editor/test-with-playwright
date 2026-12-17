@@ -96,9 +96,7 @@ const validateCoverageOptions = (
     throw new Error('[test-with-playwright] coverageTarget is only supported with the browser runtime')
   }
   if (browser !== 'chromium' && options.coverageTarget) {
-    console.info(
-      '[test-with-playwright] worker coverage is skipped outside Chromium; running tests without its threshold',
-    )
+    console.info('[test-with-playwright] worker coverage is skipped outside Chromium; running tests without its threshold')
     delete options.coverageTarget
     delete options.coverageInclude
     delete options.coverageThreshold

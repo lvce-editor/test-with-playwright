@@ -1,8 +1,10 @@
 {
   "compilerOptions": {
+    "libReplacement": false,
+    "noFallthroughCasesInSwitch": true,
     "lib": ["esnext"],
     "target": "esnext",
-    "module": "NodeNext",
+    "module": "nodenext",
     "types": ["node"],
     "moduleResolution": "nodenext",
     "isolatedModules": true,

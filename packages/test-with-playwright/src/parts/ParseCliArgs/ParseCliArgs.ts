@@ -65,12 +65,7 @@ const toPercentage = (value: unknown): number => {
   return number
 }
 
-const setOptionalPositiveNumber = (
-  result: ParsedCliArgs,
-  key: keyof ParsedCliArgs,
-  value: unknown,
-  name: string,
-): void => {
+const setOptionalPositiveNumber = (result: ParsedCliArgs, key: keyof ParsedCliArgs, value: unknown, name: string): void => {
   if (value !== undefined) {
     result[key] = toPositiveNumber(value, name) as never
   }

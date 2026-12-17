@@ -49,5 +49,5 @@ test('matching PNG removes stale actual output', async () => {
 test('preserves filesystem errors other than missing files', async () => {
   const path = await createPath()
   await mkdir(path, { recursive: true })
-  await expect(compare(path, Buffer.from('image'), false)).rejects.toThrow()
+  await expect(compare(path, Buffer.from('image'), false)).rejects.toThrow('EISDIR')
 })

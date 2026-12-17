@@ -11,15 +11,7 @@ interface TraceEntry {
   readonly sequence: number
 }
 
-const traceDirectory = join(
-  root,
-  'packages',
-  'e2e',
-  'fixtures',
-  'sample.renderer-worker-trace',
-  'e2e',
-  'renderer-worker-traces',
-)
+const traceDirectory = join(root, 'packages', 'e2e', 'fixtures', 'sample.renderer-worker-trace', 'e2e', 'renderer-worker-traces')
 
 afterEach(async () => {
   await rm(traceDirectory, { force: true, recursive: true })
@@ -39,12 +31,8 @@ test.each([
   const timeline: readonly TraceEntry[] = trace.timeline.entries
   expect(timeline.some((entry) => entry.kind === 'input' && entry.event === 'click')).toBe(true)
   expect(timeline.some((entry) => entry.kind === 'dom-mutation')).toBe(true)
-  expect(
-    timeline.some((entry) => entry.kind === 'rpc-received' && entry.payload?.includes('TestFrameWork.performAction')),
-  ).toBe(true)
-  expect(timeline.some((entry) => entry.kind === 'rpc-received' && entry.payload?.includes('Viewlet.setPatches'))).toBe(
-    true,
-  )
+  expect(timeline.some((entry) => entry.kind === 'rpc-received' && entry.payload?.includes('TestFrameWork.performAction'))).toBe(true)
+  expect(timeline.some((entry) => entry.kind === 'rpc-received' && entry.payload?.includes('Viewlet.setPatches'))).toBe(true)
   const sequences = timeline.map((entry) => entry.sequence)
   expect(sequences).toEqual(sequences.toSorted((a: number, b: number) => a - b))
   expect(new Set(sequences).size).toBe(sequences.length)

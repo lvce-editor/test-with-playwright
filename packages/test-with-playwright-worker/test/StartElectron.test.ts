@@ -69,18 +69,19 @@ test('keeps settings during the scenario and removes the isolated profile on dis
   await app[Symbol.asyncDispose]()
   await app[Symbol.asyncDispose]()
   expect(close).toHaveBeenCalledTimes(1)
-  await expect(access(state.profile)).rejects.toThrow()
+  await expect(access(state.profile)).rejects.toThrow('ENOENT')
 })
 
-test.each(['launch failure', 'first window failure', 'cancel during launch'])(
-  '%s cleans the isolated LVCE profile',
-  async (mode) => {
-    const { close, pending, state } = prepareLaunch(mode)
-    await expect(pending).rejects.toThrow()
-    expect(close).toHaveBeenCalledTimes(mode === 'launch failure' ? 0 : 1)
-    await expect(access(state.profile)).rejects.toThrow()
-  },
-)
+test.each([
+  ['launch failure', 'launch failed'],
+  ['first window failure', 'window failed'],
+  ['cancel during launch', 'launch cancelled'],
+])('%s cleans the isolated LVCE profile', async (mode, message) => {
+  const { close, pending, state } = prepareLaunch(mode)
+  await expect(pending).rejects.toThrow(message)
+  expect(close).toHaveBeenCalledTimes(mode === 'launch failure' ? 0 : 1)
+  await expect(access(state.profile)).rejects.toThrow('ENOENT')
+})
 
 test('disposal awaits cleanup already started by cancellation', async () => {
   const { close, controller, pending, state } = prepareLaunch('success')
@@ -99,7 +100,7 @@ test('disposal awaits cleanup already started by cancellation', async () => {
   closing.resolve()
   await observedDisposal
   expect(close).toHaveBeenCalledTimes(1)
-  await expect(access(state.profile)).rejects.toThrow()
+  await expect(access(state.profile)).rejects.toThrow('ENOENT')
 })
 
 test('forces the app to exit when closing is blocked', async () => {
@@ -131,7 +132,7 @@ test('forces the app to exit when closing is blocked', async () => {
   expect(close).toHaveBeenCalledTimes(1)
   expect(evaluate).toHaveBeenCalledTimes(1)
   expect(kill).not.toHaveBeenCalled()
-  await expect(access(profiles[0] ?? '')).rejects.toThrow()
+  await expect(access(profiles[0] ?? '')).rejects.toThrow('ENOENT')
 })
 
 test('kills the app when it does not exit', async () => {
@@ -163,5 +164,5 @@ test('kills the app when it does not exit', async () => {
   })
   await app[Symbol.asyncDispose]()
   expect(kill).toHaveBeenCalledWith('SIGKILL')
-  await expect(access(profiles[0] ?? '')).rejects.toThrow()
+  await expect(access(profiles[0] ?? '')).rejects.toThrow('ENOENT')
 })

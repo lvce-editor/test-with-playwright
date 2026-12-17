@@ -82,11 +82,7 @@ test('parseCliArgs reads timeout', () => {
 })
 
 test('parseCliArgs reads SVG screenshot options', () => {
-  const result = ParseCliArgs.parseCliArgs([
-    '--svg-screenshot-dir=./snapshots',
-    '--svg-screenshot-selector=.Explorer',
-    '--update-svg-screenshots',
-  ])
+  const result = ParseCliArgs.parseCliArgs(['--svg-screenshot-dir=./snapshots', '--svg-screenshot-selector=.Explorer', '--update-svg-screenshots'])
 
   expect(result).toEqual({
     svgScreenshotDir: './snapshots',
@@ -96,9 +92,7 @@ test('parseCliArgs reads SVG screenshot options', () => {
 })
 
 test('parseCliArgs rejects invalid timeout', () => {
-  expect(() => ParseCliArgs.parseCliArgs(['--timeout=invalid'])).toThrow(
-    new TypeError('expected --timeout to be a positive number'),
-  )
+  expect(() => ParseCliArgs.parseCliArgs(['--timeout=invalid'])).toThrow(new TypeError('expected --timeout to be a positive number'))
 })
 
 test('parseCliArgs supports screenshot update alias including explicit disable', () => {

@@ -20,15 +20,7 @@ const baseOptions: RollupOptions = {
       objectShorthand: true,
     },
   },
-  external: [
-    'ws',
-    'electron',
-    '@playwright/test',
-    'istanbul-lib-coverage',
-    'istanbul-lib-report',
-    'istanbul-reports',
-    'v8-to-istanbul',
-  ],
+  external: ['ws', 'electron', '@playwright/test', 'istanbul-lib-coverage', 'istanbul-lib-report', 'istanbul-reports', 'v8-to-istanbul'],
   plugins: [
     babel({
       babelHelpers: 'bundled',
@@ -56,15 +48,7 @@ export const bundleJs = async ({ inputFile, outputFile }: { inputFile: string; o
   await input.write(fullOptions.output)
 }
 
-export const bundleBrowserJs = async ({
-  inputFile,
-  name,
-  outputFile,
-}: {
-  inputFile: string
-  name: string
-  outputFile: string
-}): Promise<void> => {
+export const bundleBrowserJs = async ({ inputFile, name, outputFile }: { inputFile: string; name: string; outputFile: string }): Promise<void> => {
   const output: OutputOptions = {
     ...baseOptions.output,
     file: outputFile,

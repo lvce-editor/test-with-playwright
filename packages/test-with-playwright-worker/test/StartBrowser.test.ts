@@ -12,9 +12,7 @@ afterEach(() => {
   webkitLaunch.mockReset()
 })
 
-const prepareLaunch = (
-  mode: string,
-): { close: jest.Mock<() => Promise<void>>; controller: AbortController; instance: object; page: object } => {
+const prepareLaunch = (mode: string): { close: jest.Mock<() => Promise<void>>; controller: AbortController; instance: object; page: object } => {
   const controller = new AbortController()
   const page = {}
   const close = jest.fn(async () => {})
@@ -55,16 +53,20 @@ test('WebKit uses a temporary persistent context for OPFS', async () => {
   await launch.dispose()
 })
 
-test.each(['page failure', 'cancel during page', 'cancel during launch'])('%s closes the browser', async (mode) => {
+test.each([
+  ['page failure', 'page failed'],
+  ['cancel during page', 'page cancelled'],
+  ['cancel during launch', 'launch cancelled'],
+])('%s closes the browser', async (mode, message) => {
   const { close, controller } = prepareLaunch(mode)
-  await expect(startBrowser({ browser: 'chromium', headless: true, signal: controller.signal })).rejects.toThrow()
+  await expect(startBrowser({ browser: 'chromium', headless: true, signal: controller.signal })).rejects.toThrow(message)
   expect(close).toHaveBeenCalledTimes(1)
 })
 
 test('an already cancelled launch does not start a browser', async () => {
   const { controller } = prepareLaunch('success')
   controller.abort()
-  await expect(startBrowser({ browser: 'chromium', headless: true, signal: controller.signal })).rejects.toThrow()
+  await expect(startBrowser({ browser: 'chromium', headless: true, signal: controller.signal })).rejects.toThrow('This operation was aborted')
   expect(chromiumLaunch).not.toHaveBeenCalled()
 })
 
