@@ -19,6 +19,8 @@ const createTestPage = (state: string): TestPage & { dispose: jest.Mock<() => Pr
         navigated = true
       }),
       locator: jest.fn(() => overlay),
+      off: jest.fn(),
+      on: jest.fn(),
     } as unknown as Page,
   }
 }
