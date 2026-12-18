@@ -109,3 +109,44 @@ test('completion wait reports a timeout when the renderer stops responding', asy
     await browser.close()
   }
 })
+
+test('completion timeout reports failed startup requests', async () => {
+  const browserName = process.env['TEST_WITH_PLAYWRIGHT_BROWSER'] || 'chromium'
+  const browserType = { chromium, firefox, webkit }[browserName]
+  if (!browserType) {
+    throw new Error(`Unsupported browser: ${browserName}`)
+  }
+  const browser = await browserType.launch({ headless: true })
+  try {
+    const page = await browser.newPage()
+    await page.route('**/startup.js', async (route) => {
+      await route.abort('connectionrefused')
+    })
+    await page.route('**/tests/example.html', async (route) => {
+      // The scenario never reports a result because its startup module cannot load.
+      await route.fulfill({ body: '<script type="module" src="/startup.js"></script>', contentType: 'text/html' })
+    })
+    const results: ScenarioResult[] = []
+    await runTests({
+      browser: browserName,
+      headless: true,
+      onFinalResult: async () => {},
+      onResult: async (result: ScenarioResult) => {
+        results.push(result)
+      },
+      page,
+      port: 1234,
+      tests: ['example.js'],
+      testSrc: '/tests',
+      timeout: 1000,
+    })
+    expect(results).toEqual([
+      expect.objectContaining({
+        error: expect.stringContaining('Page diagnostics while waiting for #TestOverlay:\n  request failed: GET http://127.0.0.1:1234/startup.js'),
+        status: TestState.Fail,
+      }),
+    ])
+  } finally {
+    await browser.close()
+  }
+})

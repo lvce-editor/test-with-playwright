@@ -8,6 +8,7 @@ import * as PageMessages from '../PageMessages/PageMessages.ts'
 import * as ScreenshotMatcher from '../ScreenshotMatcher/ScreenshotMatcher.ts'
 import * as TestServerHost from '../TestServerHost/TestServerHost.ts'
 import * as TestState from '../TestState/TestState.ts'
+import * as TimeoutDiagnostics from '../TimeoutDiagnostics/TimeoutDiagnostics.ts'
 
 /**
 @param {string} absolutePath
@@ -82,6 +83,7 @@ export const runTest = async ({
 }): Promise<TestResult> => {
   const start = performance.now()
   const pageMessages = failOnConsoleMessages ? PageMessages.createPageMessages(page) : undefined
+  const timeoutDiagnostics = TimeoutDiagnostics.createTimeoutDiagnostics(page, !failOnConsoleMessages)
   let result: TestResult
   try {
     await ScreenshotMatcher.install(page, dirname(testSrc), updateSvgScreenshots)
@@ -91,10 +93,16 @@ export const runTest = async ({
         : getTestUrl(test, baseUrl, traceFocus, traceRendererWorker)
     await (baseUrl === undefined ? navigateToTest(page, url, browser) : navigateToApplicationTest(page, url))
     const testOverlay = page.locator('#TestOverlay')
-    await testOverlay.waitFor({
-      state: 'visible',
-      timeout,
-    })
+    try {
+      await testOverlay.waitFor({
+        state: 'visible',
+        timeout,
+      })
+    } catch (error) {
+      timeoutDiagnostics.dispose()
+      const message = error instanceof Error ? error.message : String(error)
+      throw new Error(`${message}\n${TimeoutDiagnostics.formatTimeoutDiagnostics(timeoutDiagnostics.entries)}`)
+    }
     const text = await testOverlay.textContent()
     const testOverlayState = await testOverlay.getAttribute('data-state')
     const { status } = GetTestState.getTestState(testOverlayState, text || '')
@@ -125,6 +133,7 @@ export const runTest = async ({
     }
   } finally {
     pageMessages?.dispose()
+    timeoutDiagnostics.dispose()
   }
   if (pageMessages && pageMessages.messages.length > 0) {
     const messages = PageMessages.formatPageMessages(pageMessages.messages)

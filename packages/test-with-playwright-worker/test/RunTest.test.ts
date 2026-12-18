@@ -162,7 +162,7 @@ test('runTest fails on console warnings, errors, and uncaught page errors and re
   expect(result.error).toContain('console error: error text')
   expect(result.error).toContain('uncaught page error: Error: uncaught test error')
   expect(result.error).toContain('uncaught page error: uncaught error without stack')
-  expect(page.off).toHaveBeenCalledTimes(2)
+  expect(page.off).toHaveBeenCalledTimes(page.on.mock.calls.length)
   expect(page.emit).toBeDefined()
 })
 
@@ -185,7 +185,7 @@ test('runTest ignores console events when failOnConsoleMessages is disabled', as
   })
 
   expect(result.status).toBe(TestState.Pass)
-  expect(page.on).not.toHaveBeenCalled()
+  expect(page.off).toHaveBeenCalledTimes(page.on.mock.calls.length)
 })
 
 test('runTest ignores ordinary console output when failOnConsoleMessages is enabled', async () => {
@@ -208,7 +208,7 @@ test('runTest ignores ordinary console output when failOnConsoleMessages is enab
   })
 
   expect(result.status).toBe(TestState.Pass)
-  expect(page.off).toHaveBeenCalledTimes(2)
+  expect(page.off).toHaveBeenCalledTimes(page.on.mock.calls.length)
 })
 
 test('runTest retains scenario failures alongside console diagnostics', async () => {
@@ -380,5 +380,164 @@ test('runTest fails fast when an application does not serve test pages', async (
   expect(result.status).toBe(TestState.Fail)
   expect(result.error).toBe(
     '[test-with-playwright] lvce://-/tests/sample.hello-world.html returned status 404; the application does not serve test pages',
+  )
+})
+
+const createTimeoutPage = (): MockPage => {
+  const page = createPage()
+  page.locator('#TestOverlay').waitFor.mockRejectedValue(new Error("locator.waitFor: Timeout 1000ms exceeded.\nwaiting for locator('#TestOverlay')"))
+  return page
+}
+
+test('runTest explains a #TestOverlay timeout with failed requests and page errors', async () => {
+  const page = createTimeoutPage()
+  page.goto.mockImplementation(async () => {
+    page.emit('requestfailed', {
+      failure: () => ({ errorText: 'net::ERR_CONNECTION_REFUSED' }),
+      method: () => 'GET',
+      url: () => 'http://127.0.0.1:3000/packages/renderer-worker/dist/rendererWorkerMain.js',
+    })
+    page.emit('console', {
+      location: () => ({ columnNumber: 1, lineNumber: 2, url: 'http://127.0.0.1:3000/test.js' }),
+      text: () => 'worker failed to start',
+      type: () => 'error',
+    })
+    page.emit('console', {
+      location: () => ({ columnNumber: 0, lineNumber: 0, url: '' }),
+      text: () => 'ordinary warning',
+      type: () => 'warning',
+    })
+    page.emit('pageerror', new Error('uncaught startup error'))
+    page.emit('crash', page)
+  })
+
+  const result = await runTest({
+    page: page as unknown as Page,
+    port: 3000,
+    test: 'about.open.js',
+    testSrc: '/tmp/tests',
+    timeout: 1000,
+  })
+
+  expect(result.status).toBe(TestState.Fail)
+  expect(result.error).toContain("waiting for locator('#TestOverlay')\nPage diagnostics while waiting for #TestOverlay:")
+  expect(result.error).toContain(
+    'request failed: GET http://127.0.0.1:3000/packages/renderer-worker/dist/rendererWorkerMain.js net::ERR_CONNECTION_REFUSED',
+  )
+  expect(result.error).toContain('console error: worker failed to start (http://127.0.0.1:3000/test.js:2:1)')
+  expect(result.error).toContain('uncaught page error: Error: uncaught startup error')
+  expect(result.error).toContain('page crashed')
+  expect(result.error).not.toContain('ordinary warning')
+  expect(page.off).toHaveBeenCalledTimes(page.on.mock.calls.length)
+})
+
+test('runTest reports that no page diagnostics were observed for a hung test', async () => {
+  const page = createTimeoutPage()
+
+  const result = await runTest({
+    page: page as unknown as Page,
+    port: 3000,
+    test: 'about.open.js',
+    testSrc: '/tmp/tests',
+    timeout: 1000,
+  })
+
+  expect(result).toMatchObject({
+    error: expect.stringContaining('No page diagnostics were observed while waiting for #TestOverlay.'),
+    status: TestState.Fail,
+  })
+})
+
+test('runTest bounds timeout diagnostics', async () => {
+  const page = createTimeoutPage()
+  page.goto.mockImplementation(async () => {
+    for (let i = 0; i < 25; i++) {
+      page.emit('requestfailed', {
+        failure: () => null,
+        method: () => 'GET',
+        url: () => `http://127.0.0.1:3000/${i}.js`,
+      })
+    }
+  })
+
+  const result = await runTest({
+    page: page as unknown as Page,
+    port: 3000,
+    test: 'about.open.js',
+    testSrc: '/tmp/tests',
+    timeout: 1000,
+  })
+
+  expect(result.error).toContain('request failed: GET http://127.0.0.1:3000/19.js unknown error')
+  expect(result.error).not.toContain('http://127.0.0.1:3000/20.js')
+  expect(result.error).toContain('5 more diagnostic entries omitted')
+})
+
+test('runTest leaves console diagnostics to failOnConsoleMessages on a #TestOverlay timeout', async () => {
+  const page = createTimeoutPage()
+  page.goto.mockImplementation(async () => {
+    page.emit('console', {
+      location: () => ({ columnNumber: 0, lineNumber: 0, url: '' }),
+      text: () => 'startup error',
+      type: () => 'error',
+    })
+  })
+
+  const result = await runTest({
+    failOnConsoleMessages: true,
+    page: page as unknown as Page,
+    port: 3000,
+    test: 'about.open.js',
+    testSrc: '/tmp/tests',
+    timeout: 1000,
+  })
+
+  expect(result.error).toContain('No page diagnostics were observed while waiting for #TestOverlay.')
+  expect(result.error?.split('console error: startup error')).toHaveLength(2)
+})
+
+test('runTest does not report diagnostics for a test that reports a result', async () => {
+  const page = createPage({ state: 'fail', text: 'scenario failed' })
+  page.goto.mockImplementation(async () => {
+    page.emit('requestfailed', {
+      failure: () => ({ errorText: 'net::ERR_ABORTED' }),
+      method: () => 'GET',
+      url: () => 'http://127.0.0.1:3000/favicon.ico',
+    })
+  })
+
+  const result = await runTest({
+    page: page as unknown as Page,
+    port: 3000,
+    test: 'about.open.js',
+    testSrc: '/tmp/tests',
+    timeout: 1000,
+  })
+
+  expect(result).toMatchObject({ error: 'scenario failed', status: TestState.Fail })
+})
+
+test('runTest reports a non-error #TestOverlay timeout with console errors without a location', async () => {
+  const page = createPage()
+  page.locator('#TestOverlay').waitFor.mockRejectedValue('overlay wait failed')
+  page.goto.mockImplementation(async () => {
+    page.emit('console', {
+      location: () => ({ columnNumber: 0, lineNumber: 0, url: '' }),
+      text: () => 'startup error',
+      type: () => 'error',
+    })
+    page.emit('pageerror', { message: 'uncaught error without stack' })
+  })
+
+  const result = await runTest({
+    page: page as unknown as Page,
+    port: 3000,
+    test: 'about.open.js',
+    testSrc: '/tmp/tests',
+    timeout: 1000,
+  })
+
+  expect(result.error).toBe(
+    'overlay wait failed\nPage diagnostics while waiting for #TestOverlay:\n  console error: startup error\n  uncaught page error: uncaught error without stack',
   )
 })
