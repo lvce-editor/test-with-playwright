@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { basename } from 'node:path'
 import type { SvgScreenshotOptions } from '../SvgScreenshotOptions/SvgScreenshotOptions.ts'
 import type { FinalResult, TestResult } from '../TestResult/TestResult.ts'
 import * as RendererWorkerTrace from '../RendererWorkerTrace/RendererWorkerTrace.ts'
@@ -70,27 +71,40 @@ export const runTests = async ({
   // Filter tests if a filter is provided
   const filteredTests = filter ? tests.filter((test) => test.includes(filter)) : tests
   for (const test of filteredTests) {
-    const testPage = await createPage?.()
-    const currentPage = testPage?.page ?? page
+    let testPage = await createPage?.()
     try {
-      const result = await RunTest.runTest({
-        ...(baseUrl !== undefined && { baseUrl }),
-        browser,
-        failOnConsoleMessages,
-        page: currentPage,
-        ...(port !== undefined && { port }),
-        test,
-        testSrc,
-        timeout,
-        traceFocus,
-        traceRendererWorker: rendererWorkerTraceDirectory !== undefined,
-        updateSvgScreenshots,
-        ...(svgScreenshotOptions && { svgScreenshotOptions }),
-      })
+      const runTestOnPage = (currentPage: Page): Promise<RunTest.RunTestResult> => {
+        return RunTest.runTest({
+          ...(baseUrl !== undefined && { baseUrl }),
+          browser,
+          failOnConsoleMessages,
+          page: currentPage,
+          ...(port !== undefined && { port }),
+          test,
+          testSrc,
+          timeout,
+          traceFocus,
+          traceRendererWorker: rendererWorkerTraceDirectory !== undefined,
+          updateSvgScreenshots,
+          ...(svgScreenshotOptions && { svgScreenshotOptions }),
+        })
+      }
+      let runResult = await runTestOnPage(testPage?.page ?? page)
+      if (createPage && runResult.navigationTimedOut) {
+        // A browser that never commits navigation to the test page has not started the
+        // scenario, so retrying once in a fresh browser cannot hide a test failure.
+        console.info(`[test-with-playwright] navigation to ${basename(test)} timed out in ${browser}; retrying once in a fresh browser`)
+        const timedOutPage = testPage
+        testPage = undefined
+        await timedOutPage?.dispose()
+        testPage = await createPage()
+        runResult = await runTestOnPage(testPage.page)
+      }
+      const { navigationTimedOut: _navigationTimedOut, ...result } = runResult
       if (rendererWorkerTraceDirectory) {
         await RendererWorkerTrace.exportTrace({
           directory: rendererWorkerTraceDirectory,
-          page: currentPage,
+          page: testPage?.page ?? page,
           test,
         })
       }

@@ -39,6 +39,11 @@ const getPort = (port: number | undefined): number => {
   return port
 }
 
+export interface RunTestResult extends TestResult {
+  // The test page never finished navigating, so no scenario code ran.
+  readonly navigationTimedOut?: boolean
+}
+
 export const navigateToTest = async (page: Page, url: string, browser?: string): Promise<void> => {
   await page.goto(url, {
     waitUntil: browser === 'webkit' ? 'commit' : 'domcontentloaded',
@@ -50,6 +55,24 @@ const navigateToApplicationTest = async (page: Page, url: string): Promise<void>
   const response = await page.goto(url, { waitUntil: 'domcontentloaded' })
   if (response && !response.ok()) {
     throw new Error(`[test-with-playwright] ${url} returned status ${response.status()}; the application does not serve test pages`)
+  }
+}
+
+class NavigationTimeoutError extends Error {}
+
+// Playwright reports navigation timeouts as errors named TimeoutError.
+const isTimeoutError = (error: unknown): error is Error => {
+  return error instanceof Error && error.name === 'TimeoutError'
+}
+
+const navigate = async (page: Page, url: string, browser: string | undefined, baseUrl: string | undefined): Promise<void> => {
+  try {
+    await (baseUrl === undefined ? navigateToTest(page, url, browser) : navigateToApplicationTest(page, url))
+  } catch (error) {
+    if (isTimeoutError(error)) {
+      throw new NavigationTimeoutError(error.message, { cause: error })
+    }
+    throw error
   }
 }
 
@@ -80,18 +103,18 @@ export const runTest = async ({
   readonly traceRendererWorker?: boolean
   readonly failOnConsoleMessages?: boolean
   readonly svgScreenshotOptions?: SvgScreenshotOptions
-}): Promise<TestResult> => {
+}): Promise<RunTestResult> => {
   const start = performance.now()
   const pageMessages = failOnConsoleMessages ? PageMessages.createPageMessages(page) : undefined
   const timeoutDiagnostics = TimeoutDiagnostics.createTimeoutDiagnostics(page, !failOnConsoleMessages)
-  let result: TestResult
+  let result: RunTestResult
   try {
     await ScreenshotMatcher.install(page, dirname(testSrc), updateSvgScreenshots)
     const url =
       baseUrl === undefined
         ? getUrlFromTestFile(test, getPort(port), traceFocus, traceRendererWorker)
         : getTestUrl(test, baseUrl, traceFocus, traceRendererWorker)
-    await (baseUrl === undefined ? navigateToTest(page, url, browser) : navigateToApplicationTest(page, url))
+    await navigate(page, url, browser, baseUrl)
     const testOverlay = page.locator('#TestOverlay')
     try {
       await testOverlay.waitFor({
@@ -130,6 +153,7 @@ export const runTest = async ({
       name: test,
       start,
       status: TestState.Fail,
+      ...(error instanceof NavigationTimeoutError && { navigationTimedOut: true }),
     }
   } finally {
     pageMessages?.dispose()
