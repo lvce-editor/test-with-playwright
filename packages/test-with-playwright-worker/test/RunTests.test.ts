@@ -3,6 +3,11 @@ import { expect, jest, test } from '@jest/globals'
 import { runTests, type TestPage } from '../src/parts/RunTests/RunTests.ts'
 import * as TestState from '../src/parts/TestState/TestState.ts'
 
+// Mirrors the error name Playwright uses for timeouts.
+class TimeoutError extends Error {
+  override name = 'TimeoutError'
+}
+
 const createTestPage = (state: string): TestPage & { dispose: jest.Mock<() => Promise<void>> } => {
   let navigated = false
   const overlay = {
@@ -114,4 +119,108 @@ test('isolated page is disposed when reporting fails', async () => {
     }),
   ).rejects.toBe(error)
   expect(resource.dispose).toHaveBeenCalledTimes(1)
+})
+
+const createTimedOutPage = (): TestPage & { dispose: jest.Mock<() => Promise<void>> } => {
+  const resource = createTestPage('pass')
+  const error = new TimeoutError('page.goto: Timeout 30000ms exceeded.')
+  ;(resource.page.goto as jest.Mock).mockImplementation(async () => {
+    throw error
+  })
+  return resource
+}
+
+test('WebKit navigation timeout is retried once in a fresh browser', async () => {
+  const timedOut = createTimedOutPage()
+  const fresh = createTestPage('pass')
+  const disposedBeforeRetry: boolean[] = []
+  const createPage = jest.fn(async (): Promise<TestPage> => {
+    if (createPage.mock.calls.length === 1) return timedOut
+    disposedBeforeRetry.push(timedOut.dispose.mock.calls.length === 1)
+    return fresh
+  })
+  const onResult = jest.fn(async (_result: unknown): Promise<void> => {})
+  const onFinalResult = jest.fn(async (_result: unknown): Promise<void> => {})
+  const info = jest.spyOn(console, 'info').mockImplementation(() => {})
+  try {
+    await runTests({
+      browser: 'webkit',
+      createPage,
+      failOnConsoleMessages: false,
+      headless: true,
+      onFinalResult,
+      onResult,
+      page: timedOut.page,
+      port: 1234,
+      tests: ['/tests/first.js'],
+      testSrc: '/tests',
+      timeout: 1000,
+    })
+    expect(info).toHaveBeenCalledWith('[test-with-playwright] navigation to first.js timed out in webkit; retrying once in a fresh browser')
+  } finally {
+    info.mockRestore()
+  }
+
+  expect(disposedBeforeRetry).toEqual([true])
+  expect(createPage).toHaveBeenCalledTimes(2)
+  expect(timedOut.page.goto).toHaveBeenCalledTimes(1)
+  expect(fresh.page.goto).toHaveBeenCalledTimes(1)
+  expect(timedOut.dispose).toHaveBeenCalledTimes(1)
+  expect(fresh.dispose).toHaveBeenCalledTimes(1)
+  expect(onResult.mock.calls).toEqual([[expect.objectContaining({ name: '/tests/first.js', status: TestState.Pass })]])
+  expect(onResult.mock.calls[0][0]).not.toHaveProperty('navigationTimedOut')
+  expect(onFinalResult).toHaveBeenCalledWith(expect.objectContaining({ failed: 0, passed: 1, skipped: 0 }))
+})
+
+test('WebKit navigation timeout is reported when the retry also times out', async () => {
+  const first = createTimedOutPage()
+  const second = createTimedOutPage()
+  const createPage = jest.fn(async (): Promise<TestPage> => (createPage.mock.calls.length === 1 ? first : second))
+  const onResult = jest.fn(async (_result: unknown): Promise<void> => {})
+  const onFinalResult = jest.fn(async (_result: unknown): Promise<void> => {})
+  const info = jest.spyOn(console, 'info').mockImplementation(() => {})
+  try {
+    await runTests({
+      browser: 'webkit',
+      createPage,
+      failOnConsoleMessages: false,
+      headless: true,
+      onFinalResult,
+      onResult,
+      page: first.page,
+      port: 1234,
+      tests: ['first.js'],
+      testSrc: '/tests',
+      timeout: 1000,
+    })
+  } finally {
+    info.mockRestore()
+  }
+
+  expect(createPage).toHaveBeenCalledTimes(2)
+  expect(first.dispose).toHaveBeenCalledTimes(1)
+  expect(second.dispose).toHaveBeenCalledTimes(1)
+  expect(onResult.mock.calls).toEqual([
+    [expect.objectContaining({ error: 'page.goto: Timeout 30000ms exceeded.', name: 'first.js', status: TestState.Fail })],
+  ])
+  expect(onResult.mock.calls[0][0]).not.toHaveProperty('navigationTimedOut')
+  expect(onFinalResult).toHaveBeenCalledWith(expect.objectContaining({ failed: 1, passed: 0, skipped: 0 }))
+})
+
+test('navigation timeout on a caller-owned page is not retried', async () => {
+  const resource = createTimedOutPage()
+  const onResult = jest.fn(async (_result: unknown): Promise<void> => {})
+  await runTests({
+    failOnConsoleMessages: false,
+    headless: true,
+    onFinalResult: async (): Promise<void> => {},
+    onResult,
+    page: resource.page,
+    port: 1234,
+    tests: ['first.js'],
+    testSrc: '/tests',
+    timeout: 1000,
+  })
+  expect(resource.page.goto).toHaveBeenCalledTimes(1)
+  expect(onResult.mock.calls).toEqual([[expect.objectContaining({ status: TestState.Fail })]])
 })

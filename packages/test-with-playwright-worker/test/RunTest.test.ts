@@ -3,6 +3,11 @@ import { expect, jest, test } from '@jest/globals'
 import { getTestUrl, getUrlFromTestFile, navigateToTest, runTest } from '../src/parts/RunTest/RunTest.ts'
 import * as TestState from '../src/parts/TestState/TestState.ts'
 
+// Mirrors the error name Playwright uses for timeouts.
+class TimeoutError extends Error {
+  override name = 'TimeoutError'
+}
+
 type Listener = (value: unknown) => void
 
 interface MockPage {
@@ -307,6 +312,53 @@ test('runTest reports navigation errors', async () => {
     error: 'navigation failed',
     status: TestState.Fail,
   })
+})
+
+test('runTest marks navigation timeouts', async () => {
+  const page = createPage()
+  const error = new TimeoutError('page.goto: Timeout 30000ms exceeded.')
+  page.goto.mockRejectedValue(error)
+
+  const result = await runTest({
+    browser: 'webkit',
+    page: page as unknown as Page,
+    port: 3000,
+    test: 'about.open.js',
+    testSrc: '/tmp/tests',
+    timeout: 1000,
+  })
+
+  expect(result).toMatchObject({
+    error: 'page.goto: Timeout 30000ms exceeded.',
+    navigationTimedOut: true,
+    status: TestState.Fail,
+  })
+})
+
+test('runTest does not mark other navigation errors or test timeouts as navigation timeouts', async () => {
+  const page = createPage()
+  page.goto.mockRejectedValue(new Error('navigation failed'))
+  const navigationError = await runTest({
+    page: page as unknown as Page,
+    port: 3000,
+    test: 'about.open.js',
+    testSrc: '/tmp/tests',
+    timeout: 1000,
+  })
+  expect(navigationError).not.toHaveProperty('navigationTimedOut')
+
+  const hungPage = createPage()
+  const overlayTimeout = new TimeoutError('locator.waitFor: Timeout 1000ms exceeded.')
+  hungPage.locator('#TestOverlay').waitFor.mockRejectedValue(overlayTimeout)
+  const testTimeout = await runTest({
+    page: hungPage as unknown as Page,
+    port: 3000,
+    test: 'about.open.js',
+    testSrc: '/tmp/tests',
+    timeout: 1000,
+  })
+  expect(testTimeout).toMatchObject({ status: TestState.Fail })
+  expect(testTimeout).not.toHaveProperty('navigationTimedOut')
 })
 
 test('runTest stringifies non-error failures', async () => {
