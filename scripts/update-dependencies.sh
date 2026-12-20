@@ -18,7 +18,8 @@ fi
 
 function updateDependencies {
   echo "updating dependencies..."
-  ncu -u -x @babel/preset-typescript -x typescript
+  ncu -u --cooldown 7 --reject "@lvce-editor/*" -x @babel/preset-typescript -x typescript &&
+  ncu -u --filter "@lvce-editor/*"
 }
 
                                                        updateDependencies &&
