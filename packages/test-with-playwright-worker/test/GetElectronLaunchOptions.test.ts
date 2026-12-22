@@ -41,7 +41,7 @@ test('getElectronLaunchOptions omits undefined process environment values', () =
       '/tmp/profile',
     )
 
-    expect(result.env).toEqual({
+    expect(result.env).toStrictEqual({
       DEFINED: 'value',
       XDG_CACHE_HOME: join('/tmp/profile', 'cache'),
       XDG_CONFIG_HOME: join('/tmp/profile', 'config'),

@@ -110,7 +110,7 @@ test.each([undefined, '{"version":1,"entries":[]}'])('exports the timeline even 
     })
     expect(result).toBe(true)
     const output = JSON.parse(await readFile(join(directory, 'sample.json'), 'utf8'))
-    expect(output).toEqual({ entries: [], timeline, version: 1 })
+    expect(output).toStrictEqual({ entries: [], timeline, version: 1 })
   } finally {
     await rm(directory, { force: true, recursive: true })
   }

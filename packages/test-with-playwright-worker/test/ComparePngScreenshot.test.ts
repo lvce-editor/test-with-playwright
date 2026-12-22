@@ -20,7 +20,7 @@ test('missing PNG explains update mode and ordinary runs create no baseline', as
   const path = await createPath()
   await expect(compare(path, Buffer.from('image'), false)).rejects.toThrow('[SCREENSHOT_MISSING]')
   await expect(readFile(path)).rejects.toMatchObject({ code: 'ENOENT' })
-  expect(await readFile(`${path}.actual.png`)).toEqual(Buffer.from('image'))
+  expect(await readFile(`${path}.actual.png`)).toStrictEqual(Buffer.from('image'))
 })
 
 test('creates and replaces a PNG only in update mode, accepting matching bytes', async () => {
@@ -30,10 +30,10 @@ test('creates and replaces a PNG only in update mode, accepting matching bytes',
   await compare(path, image, false)
   const replacement = Buffer.from('new image')
   await expect(compare(path, replacement, false)).rejects.toThrow('[SCREENSHOT_MISMATCH]')
-  expect(await readFile(path)).toEqual(image)
-  expect(await readFile(`${path}.actual.png`)).toEqual(replacement)
+  expect(await readFile(path)).toStrictEqual(image)
+  expect(await readFile(`${path}.actual.png`)).toStrictEqual(replacement)
   await compare(path, replacement, true)
-  expect(await readFile(path)).toEqual(replacement)
+  expect(await readFile(path)).toStrictEqual(replacement)
   await expect(readFile(`${path}.actual.png`)).rejects.toMatchObject({ code: 'ENOENT' })
 })
 

@@ -38,7 +38,7 @@ const createEntry = (url: string): CreateJavascriptCoverage.JavascriptCoverageEn
 test('createJavascriptCoverage converts Playwright coverage to Istanbul coverage', async () => {
   const coverageMap = await CreateJavascriptCoverage.createJavascriptCoverage([createEntry('http://localhost:3000/src/example.js')])
 
-  expect(coverageMap.files()).toEqual(['/src/example.js'])
+  expect(coverageMap.files()).toStrictEqual(['/src/example.js'])
   const summary = coverageMap.getCoverageSummary()
   expect(summary.lines.total).toBeGreaterThan(0)
   expect(summary.lines.covered).toBeLessThan(summary.lines.total)
@@ -49,7 +49,7 @@ test('createJavascriptCoverage converts Playwright coverage to Istanbul coverage
 test('createJavascriptCoverage excludes test scripts', async () => {
   const coverageMap = await CreateJavascriptCoverage.createJavascriptCoverage([createEntry('http://localhost:3000/tests/example.js')])
 
-  expect(coverageMap.files()).toEqual([])
+  expect(coverageMap.files()).toStrictEqual([])
 })
 
 test('createJavascriptCoverage fetches external source maps and reports original sources', async () => {
@@ -74,7 +74,7 @@ test('createJavascriptCoverage fetches external source maps and reports original
     ])
 
     expect(fetchMock).toHaveBeenCalledWith(new URL('http://localhost:3000/0b98511/.tmp/dist/dist/aboutWorkerMain.js.map'))
-    expect(coverageMap.files()).toEqual(['/packages/about-view/src/example.ts'])
+    expect(coverageMap.files()).toStrictEqual(['/packages/about-view/src/example.ts'])
   } finally {
     fetchMock.mockRestore()
   }

@@ -40,7 +40,7 @@ test.each(['pass', 'fail'])('navigation waits for scenario completion and preser
       testSrc: '/tests',
       timeout: 1000,
     })
-    expect(results).toEqual([
+    expect(results).toStrictEqual([
       expect.objectContaining({
         error: state === 'fail' ? 'scenario failed' : 'scenario passed',
         name: 'example.js',
@@ -102,7 +102,7 @@ test('completion wait reports a timeout when the renderer stops responding', asy
       }),
       enforceDeadline(),
     ])
-    expect(results).toEqual([expect.objectContaining({ error: expect.stringContaining('Timeout 1000ms exceeded'), status: TestState.Fail })])
+    expect(results).toStrictEqual([expect.objectContaining({ error: expect.stringContaining('Timeout 1000ms exceeded'), status: TestState.Fail })])
     expect(results[0].end - results[0].start).toBeLessThan(5000)
   } finally {
     deadline.abort()
@@ -140,7 +140,7 @@ test('completion timeout reports failed startup requests', async () => {
       testSrc: '/tests',
       timeout: 1000,
     })
-    expect(results).toEqual([
+    expect(results).toStrictEqual([
       expect.objectContaining({
         error: expect.stringContaining('Page diagnostics while waiting for #TestOverlay:\n  request failed: GET http://127.0.0.1:1234/startup.js'),
         status: TestState.Fail,

@@ -130,7 +130,7 @@ test('resumes unrelated worker targets without collecting them', async (): Promi
   await new Promise<void>((resolve) => setImmediate(resolve))
 
   await expect(coverage.stop()).rejects.toThrow('no JavaScript coverage was collected')
-  expect(session.calls.map(({ method }) => method)).toEqual(['Target.setAutoAttach', 'Runtime.runIfWaitingForDebugger', 'Target.setAutoAttach'])
+  expect(session.calls.map(({ method }) => method)).toStrictEqual(['Target.setAutoAttach', 'Runtime.runIfWaitingForDebugger', 'Target.setAutoAttach'])
 })
 
 test('returns the same collected entries when stopped more than once', async (): Promise<void> => {
@@ -138,7 +138,7 @@ test('returns the same collected entries when stopped more than once', async ():
   const coverage = await WorkerJavascriptCoverage.startWorkerJavascriptCoverage(createPage(session), 'aboutWorkerMain.js')
   await attachWorker(session)
   const entries = await coverage.stop()
-  expect(await coverage.stop()).toEqual(entries)
+  expect(await coverage.stop()).toStrictEqual(entries)
 })
 
 test('ignores targets which are not workers', async (): Promise<void> => {

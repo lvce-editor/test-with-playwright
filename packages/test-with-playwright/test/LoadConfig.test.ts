@@ -27,7 +27,7 @@ test('loads a default object and resolves paths relative to the config file', as
   )
   const child = join(directory, 'packages', 'e2e')
   await mkdir(child, { recursive: true })
-  expect(await LoadConfig.loadConfig(child)).toEqual({
+  expect(await LoadConfig.loadConfig(child)).toStrictEqual({
     headless: false,
     link: [join(directory, 'extension'), join(directory, 'linked fixture')],
     onlyExtension: join(directory, 'extension'),
@@ -43,11 +43,11 @@ test('uses the nearest config without merging parent configs', async () => {
   await mkdir(child)
   await writeFile(join(directory, 'e2e.config.js'), "export default { browser: 'firefox' }")
   await writeFile(join(child, 'e2e.config.js'), 'export default { headless: true }')
-  expect(await LoadConfig.loadConfig(child)).toEqual({ headless: true })
+  expect(await LoadConfig.loadConfig(child)).toStrictEqual({ headless: true })
 })
 
 test('returns no options when no config exists', async () => {
-  expect(await LoadConfig.loadConfig(await createDirectory())).toEqual({})
+  expect(await LoadConfig.loadConfig(await createDirectory())).toStrictEqual({})
 })
 
 test.each([

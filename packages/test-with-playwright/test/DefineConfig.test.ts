@@ -2,7 +2,7 @@ import { expect, test } from '@jest/globals'
 import { defineConfig } from '../src/api.ts'
 
 test('defineConfig returns typed options without starting the CLI', () => {
-  expect(defineConfig({ browser: 'firefox', headless: true, link: ['./extension'] })).toEqual({
+  expect(defineConfig({ browser: 'firefox', headless: true, link: ['./extension'] })).toStrictEqual({
     browser: 'firefox',
     headless: true,
     link: ['./extension'],
@@ -16,5 +16,5 @@ test('defineConfig rejects invalid options during type checking', () => {
   defineConfig({ typo: true })
   // @ts-expect-error headless must be a boolean
   defineConfig({ headless: 'true' })
-  expect(defineConfig({})).toEqual({})
+  expect(defineConfig({})).toStrictEqual({})
 })
