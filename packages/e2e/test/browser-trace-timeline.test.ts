@@ -76,7 +76,7 @@ test('timeline preserves native message ports and bounds retained events', async
     expect(result.bounded.entries).toHaveLength(5000)
     expect(result.bounded.dropped).toBeGreaterThan(0)
     const sequences = result.bounded.entries.map((entry) => entry.sequence)
-    expect(sequences).toEqual(sequences.toSorted((a: number, b: number) => a - b))
+    expect(sequences).toStrictEqual(sequences.toSorted((a: number, b: number) => a - b))
     expect(new Set(sequences).size).toBe(sequences.length)
   } finally {
     await browser.close()

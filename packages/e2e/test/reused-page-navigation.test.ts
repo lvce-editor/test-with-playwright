@@ -37,7 +37,7 @@ test('reused page reports results while a background request remains pending', a
       timeout: 1000,
     })
     expect(backgroundRequested).toBe(true)
-    expect(results).toEqual([expect.objectContaining({ name: 'example.js', status: TestState.Pass })])
+    expect(results).toStrictEqual([expect.objectContaining({ name: 'example.js', status: TestState.Pass })])
   } finally {
     await browser.close()
   }

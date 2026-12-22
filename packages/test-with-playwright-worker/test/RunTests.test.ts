@@ -61,7 +61,7 @@ test.each(['chromium', 'webkit'])('isolated %s pages preserve results without re
     timeout: 1000,
   })
 
-  expect(disposedBeforeNext).toEqual([true, true, true])
+  expect(disposedBeforeNext).toStrictEqual([true, true, true])
   expect(createPage).toHaveBeenCalledTimes(3)
   expect(first.page.goto).toHaveBeenCalledTimes(1)
   expect(second.page.goto).toHaveBeenCalledTimes(1)
@@ -69,7 +69,7 @@ test.each(['chromium', 'webkit'])('isolated %s pages preserve results without re
   expect(first.dispose).toHaveBeenCalledTimes(1)
   expect(second.dispose).toHaveBeenCalledTimes(1)
   expect(third.dispose).toHaveBeenCalledTimes(1)
-  expect(onResult.mock.calls).toEqual([
+  expect(onResult.mock.calls).toStrictEqual([
     [expect.objectContaining({ name: 'first.js', status: TestState.Fail })],
     [expect.objectContaining({ name: 'second.js', status: TestState.Pass })],
     [expect.objectContaining({ name: 'third.js', status: TestState.Skip })],
@@ -93,7 +93,7 @@ test('caller-owned page is preserved when no page factory is provided', async ()
   })
   expect(resource.page.goto).toHaveBeenCalledTimes(2)
   expect(resource.dispose).not.toHaveBeenCalled()
-  expect(onResult.mock.calls).toEqual([
+  expect(onResult.mock.calls).toStrictEqual([
     [expect.objectContaining({ status: TestState.Pass })],
     [expect.objectContaining({ error: 'previous renderer is unavailable', status: TestState.Fail })],
   ])
@@ -161,13 +161,13 @@ test('WebKit navigation timeout is retried once in a fresh browser', async () =>
     info.mockRestore()
   }
 
-  expect(disposedBeforeRetry).toEqual([true])
+  expect(disposedBeforeRetry).toStrictEqual([true])
   expect(createPage).toHaveBeenCalledTimes(2)
   expect(timedOut.page.goto).toHaveBeenCalledTimes(1)
   expect(fresh.page.goto).toHaveBeenCalledTimes(1)
   expect(timedOut.dispose).toHaveBeenCalledTimes(1)
   expect(fresh.dispose).toHaveBeenCalledTimes(1)
-  expect(onResult.mock.calls).toEqual([[expect.objectContaining({ name: '/tests/first.js', status: TestState.Pass })]])
+  expect(onResult.mock.calls).toStrictEqual([[expect.objectContaining({ name: '/tests/first.js', status: TestState.Pass })]])
   expect(onResult.mock.calls[0][0]).not.toHaveProperty('navigationTimedOut')
   expect(onFinalResult).toHaveBeenCalledWith(expect.objectContaining({ failed: 0, passed: 1, skipped: 0 }))
 })
@@ -200,7 +200,7 @@ test('WebKit navigation timeout is reported when the retry also times out', asyn
   expect(createPage).toHaveBeenCalledTimes(2)
   expect(first.dispose).toHaveBeenCalledTimes(1)
   expect(second.dispose).toHaveBeenCalledTimes(1)
-  expect(onResult.mock.calls).toEqual([
+  expect(onResult.mock.calls).toStrictEqual([
     [expect.objectContaining({ error: 'page.goto: Timeout 30000ms exceeded.', name: 'first.js', status: TestState.Fail })],
   ])
   expect(onResult.mock.calls[0][0]).not.toHaveProperty('navigationTimedOut')
@@ -222,5 +222,5 @@ test('navigation timeout on a caller-owned page is not retried', async () => {
     timeout: 1000,
   })
   expect(resource.page.goto).toHaveBeenCalledTimes(1)
-  expect(onResult.mock.calls).toEqual([[expect.objectContaining({ status: TestState.Fail })]])
+  expect(onResult.mock.calls).toStrictEqual([[expect.objectContaining({ status: TestState.Fail })]])
 })

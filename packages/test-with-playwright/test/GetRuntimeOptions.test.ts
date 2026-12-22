@@ -8,7 +8,7 @@ test('getRuntimeOptions returns browser runtime by default', async () => {
     serverPath: '/workspace/server.js',
   })
 
-  expect(result).toEqual({
+  expect(result).toStrictEqual({
     serverPath: '/workspace/server.js',
     type: 'browser',
   })
@@ -20,7 +20,7 @@ test('getRuntimeOptions passes configured links to the browser runtime', async (
     link: ['/workspace/extension', '/workspace/linked extension'],
   })
 
-  expect(result).toEqual({
+  expect(result).toStrictEqual({
     link: ['/workspace/extension', '/workspace/linked extension'],
     type: 'browser',
   })
@@ -35,7 +35,9 @@ test('getRuntimeOptions returns electron runtime with path override', async () =
     runtime: 'electron',
   })
 
-  expect(result).toEqual({
+  // env is created without a prototype
+  const { env } = result as { readonly env?: Readonly<Record<string, string>> }
+  expect({ ...result, env: { ...env } }).toStrictEqual({
     args: ['--disable-gpu'],
     env: {
       DEV: '1',

@@ -60,14 +60,14 @@ test('fresh browsers discard prior origin state while preserving each scenario r
       testSrc: '/tests',
       timeout: 1000,
     })
-    expect(results).toEqual([
+    expect(results).toStrictEqual([
       expect.objectContaining({ name: 'first.js', status: TestState.Fail }),
       expect.objectContaining({ name: 'second.js', status: TestState.Pass }),
     ])
     expect(sessions).toHaveLength(2)
     expect(sessions.every((session) => session.page.isClosed())).toBe(true)
     expect(browserHandles.every((handle) => !handle.isConnected())).toBe(true)
-    expect(disposedBeforeNext).toEqual([true])
+    expect(disposedBeforeNext).toStrictEqual([true])
   } finally {
     await Promise.all(sessions.map((session) => session.dispose()))
     controller.abort()

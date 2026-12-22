@@ -1,9 +1,13 @@
 import * as PatchPlaywrightFirefoxWorkerWebSocket from './parts/PatchPlaywrightFirefoxWorkerWebSocket/PatchPlaywrightFirefoxWorkerWebSocket.ts'
 
-if (process.argv.includes('--browser=firefox')) {
-  await PatchPlaywrightFirefoxWorkerWebSocket.patchPlaywrightFirefoxWorkerWebSocket()
+const start = async (): Promise<void> => {
+  if (process.argv.includes('--browser=firefox')) {
+    await PatchPlaywrightFirefoxWorkerWebSocket.patchPlaywrightFirefoxWorkerWebSocket()
+  }
+
+  const Main = await import('./parts/Main/Main.ts')
+
+  await Main.main()
 }
 
-const Main = await import('./parts/Main/Main.ts')
-
-await Main.main()
+start()

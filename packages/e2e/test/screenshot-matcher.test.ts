@@ -101,10 +101,10 @@ test.each([
     const mismatch = await execute(false)
     expect(mismatch[0].status).toBe(TestState.Fail)
     expect(mismatch[0].error).toContain('screenshot differs:')
-    expect(await readFile(fixture)).toEqual(baseline)
+    expect(await readFile(fixture)).toStrictEqual(baseline)
     const result4 = await execute(true)
     expect(result4[0].status).toBe(TestState.Pass)
-    expect(await readFile(fixture)).not.toEqual(baseline)
+    expect(await readFile(fixture)).not.toStrictEqual(baseline)
     const result5 = await execute(false)
     expect(result5[0].status).toBe(TestState.Pass)
   } finally {

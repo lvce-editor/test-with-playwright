@@ -8,7 +8,7 @@ test('getElectronProcessArgs uses a temporary user data directory', () => {
       platform: 'darwin',
       userDataDir: '/tmp/profile',
     }),
-  ).toEqual(['--disable-gpu', '--user-data-dir=/tmp/profile'])
+  ).toStrictEqual(['--disable-gpu', '--user-data-dir=/tmp/profile'])
 })
 
 test('getElectronProcessArgs disables the sandbox for an extracted Linux app', () => {
@@ -18,7 +18,7 @@ test('getElectronProcessArgs disables the sandbox for an extracted Linux app', (
       platform: 'linux',
       userDataDir: '/tmp/profile',
     }),
-  ).toEqual(['--no-sandbox', '--user-data-dir=/tmp/profile'])
+  ).toStrictEqual(['--no-sandbox', '--user-data-dir=/tmp/profile'])
 })
 
 test('getElectronProcessArgs defaults to the current platform', () => {
