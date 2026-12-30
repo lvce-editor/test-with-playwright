@@ -9,6 +9,7 @@ import * as GetElectronTestBaseUrl from '../GetElectronTestBaseUrl/GetElectronTe
 import * as GetElectronTestWorkerRuntimeOptions from '../GetElectronTestWorkerRuntimeOptions/GetElectronTestWorkerRuntimeOptions.ts'
 import * as GetTests from '../GetTests/GetTests.ts'
 import * as RendererWorkerTrace from '../RendererWorkerTrace/RendererWorkerTrace.ts'
+import * as RouteElectronOnlyTestLinks from '../RouteElectronOnlyTestLinks/RouteElectronOnlyTestLinks.ts'
 import { Cli } from '../RpcId/RpcId.ts'
 import * as RunElectronTests from '../RunElectronTests/RunElectronTests.ts'
 import * as RunTests from '../RunTests/RunTests.ts'
@@ -89,7 +90,7 @@ const runElectronRuntime = async ({
   readonly timeout: number
   readonly updateSvgScreenshots: boolean
 }): Promise<void> => {
-  const tests = await GetTests.getTests(testSrc)
+  const tests = await GetTests.getTests(testSrc, true)
   const useTestWorker = runtimeOptions.testRunner === 'test-worker'
   await using electron = await StartElectron.startElectron({
     runtimeOptions: useTestWorker
@@ -247,6 +248,7 @@ export const runAllTests = async (
       await page.addInitScript(BrowserTraceTimeline.install)
     }
     if (reusePage) {
+      await RouteElectronOnlyTestLinks.routeElectronOnlyTestLinks(page)
       await RunWithJavascriptCoverage.runWithJavascriptCoverage({
         coverage,
         ...(coverageTarget !== undefined && { coverageTarget }),
